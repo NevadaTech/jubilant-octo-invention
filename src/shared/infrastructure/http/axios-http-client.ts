@@ -109,14 +109,16 @@ export class AxiosHttpClient implements HttpClientPort {
 
   /**
    * Performs token refresh via BFF with concurrency protection.
-   * Returns true if refresh succeeded, false otherwise.
+   * Returns true if refresh succeeded, false otherwise. Only a 401/403 from
+   * the BFF ends the session; a transient failure (503, offline) keeps it so
+   * the user is not logged out by a backend restart or rate limit.
    */
   private async performRefresh(): Promise<boolean> {
     if (this.refreshPromise) {
       return this.refreshPromise;
     }
 
-    this.refreshPromise = (async () => {
+    const refresh = (async () => {
       try {
         const organizationSlug = TokenService.getOrganizationSlug();
 
@@ -142,31 +144,36 @@ export class AxiosHttpClient implements HttpClientPort {
           return true;
         }
 
-        TokenService.clearSession();
+        if (refreshResponse.status === 401 || refreshResponse.status === 403) {
+          TokenService.clearSession();
 
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("auth:session-expired"));
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("auth:session-expired"));
+          }
         }
 
         return false;
       } catch {
-        TokenService.clearSession();
-
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("auth:session-expired"));
-        }
-
+        // Offline or BFF unreachable: transient, keep the session.
         return false;
       }
     })();
 
-    this.refreshPromise.finally(() => {
-      setTimeout(() => {
+    this.refreshPromise = refresh;
+
+    void refresh.then((refreshed) => {
+      if (!refreshed) {
+        // Never reuse a failure: the next 401 must try again.
         this.refreshPromise = null;
+        return;
+      }
+      // Share a success briefly so a burst of 401s replays without refreshing.
+      setTimeout(() => {
+        if (this.refreshPromise === refresh) this.refreshPromise = null;
       }, 10_000);
     });
 
-    return this.refreshPromise;
+    return refresh;
   }
 
   private toHttpResponse<T>(response: {

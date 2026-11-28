@@ -113,6 +113,13 @@ export class AuthApiAdapter implements AuthRepositoryPort {
   async refreshToken(): Promise<Tokens> {
     const organizationSlug = TokenService.getOrganizationSlug();
 
+    const unavailable = () =>
+      new AuthApiError(
+        "Token refresh temporarily unavailable",
+        "serverError",
+        503,
+      );
+
     // Call BFF refresh — it reads the HttpOnly refresh cookie
     const response = await fetch(`${this.bffUrl}/api/auth/refresh`, {
       method: "POST",
@@ -121,11 +128,22 @@ export class AuthApiAdapter implements AuthRepositoryPort {
         ...(organizationSlug && { "X-Organization-Slug": organizationSlug }),
       },
       credentials: "include",
+    }).catch(() => {
+      // Offline or BFF unreachable: transient, keep the session.
+      throw unavailable();
     });
 
-    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
       TokenService.clearSession();
-      throw new Error("Token refresh failed");
+      throw new AuthApiError(
+        "Token refresh failed",
+        getAuthErrorCode(response.status),
+        response.status,
+      );
+    }
+
+    if (!response.ok) {
+      throw unavailable();
     }
 
     const result = await response.json();

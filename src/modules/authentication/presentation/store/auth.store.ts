@@ -4,6 +4,7 @@ import type { User } from "@/modules/authentication/domain/entities/user";
 import type { LoginCredentials } from "@/modules/authentication/domain/ports/auth-repository.port";
 import { getContainer } from "@/config/di/container";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
+import { AuthApiError } from "@/modules/authentication/infrastructure/errors/auth-api.error";
 
 interface AuthState {
   user: User | null;
@@ -102,7 +103,14 @@ export const useAuthStore = create<AuthStore>()(
         try {
           // Check if token is about to expire and refresh via BFF
           if (TokenService.isTokenAboutToExpire()) {
-            await authRepository.refreshToken();
+            await authRepository.refreshToken().catch((error: unknown) => {
+              // A transient refresh failure keeps the still-valid session;
+              // the next 401 will refresh again.
+              if (error instanceof AuthApiError && error.statusCode === 503) {
+                return;
+              }
+              throw error;
+            });
           }
 
           const user = await authRepository.getCurrentUser();

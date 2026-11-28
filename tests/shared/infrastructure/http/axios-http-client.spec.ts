@@ -474,7 +474,23 @@ describe("AxiosHttpClient", () => {
       expect(mockTokenService.clearSession).toHaveBeenCalled();
     });
 
-    it("Given: a 401 on a non-auth endpoint When: fetch throws Then: should clear session and reject", async () => {
+    it("Given: a 401 on a non-auth endpoint When: refresh fails with 401 Then: should announce the expired session", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+      const dispatchSpy = vi.fn();
+      vi.stubGlobal("window", { dispatchEvent: dispatchSpy });
+
+      const error = {
+        response: { status: 401 },
+        config: { url: "/products", _retry: false, headers: {} },
+      };
+
+      await expect(getResponseErrorInterceptor()(error)).rejects.toBe(error);
+
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy.mock.calls[0][0].type).toBe("auth:session-expired");
+    });
+
+    it("Given: a 401 on a non-auth endpoint When: fetch throws (offline) Then: should keep the session and reject", async () => {
       const mockFetch = vi.fn().mockRejectedValue(new Error("Network failed"));
       vi.stubGlobal("fetch", mockFetch);
 
@@ -489,7 +505,51 @@ describe("AxiosHttpClient", () => {
 
       await expect(errorInterceptor(error)).rejects.toBe(error);
 
-      expect(mockTokenService.clearSession).toHaveBeenCalled();
+      expect(mockTokenService.clearSession).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it("Given: a 401 on a non-auth endpoint When: the BFF answers 503 Then: should keep the session and reject", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+      );
+      const dispatchSpy = vi.fn();
+      vi.stubGlobal("window", { dispatchEvent: dispatchSpy });
+
+      const error = {
+        response: { status: 401 },
+        config: { url: "/products", _retry: false, headers: {} },
+      };
+
+      await expect(getResponseErrorInterceptor()(error)).rejects.toBe(error);
+
+      expect(mockTokenService.clearSession).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+      expect(mockAxiosInstance.get).not.toHaveBeenCalled();
+    });
+
+    it("Given: a failed refresh When: the next 401 arrives Then: should refresh again instead of reusing the failure", async () => {
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValue({ ok: false, status: 503 });
+      vi.stubGlobal("fetch", mockFetch);
+      vi.stubGlobal("window", { dispatchEvent: vi.fn() });
+
+      const errorInterceptor = getResponseErrorInterceptor();
+      const first = {
+        response: { status: 401 },
+        config: { url: "/products", _retry: false, headers: {} },
+      };
+      const second = {
+        response: { status: 401 },
+        config: { url: "/sales", _retry: false, headers: {} },
+      };
+
+      await expect(errorInterceptor(first)).rejects.toBe(first);
+      await expect(errorInterceptor(second)).rejects.toBe(second);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
     it("Given: a 401 When: refresh returns data without accessToken Then: should still succeed", async () => {

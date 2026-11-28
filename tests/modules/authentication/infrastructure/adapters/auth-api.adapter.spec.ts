@@ -291,5 +291,33 @@ describe("AuthApiAdapter", () => {
       );
       expect(mockClearSession).toHaveBeenCalled();
     });
+
+    it("Given: the BFF answers 503 When: refreshToken is called Then: should keep the session and throw a 503 AuthApiError", async () => {
+      mockGetOrganizationSlug.mockReturnValue(null);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 503,
+          json: () => Promise.resolve({}),
+        }),
+      );
+
+      const error = await adapter.refreshToken().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(AuthApiError);
+      expect((error as AuthApiError).statusCode).toBe(503);
+      expect(mockClearSession).not.toHaveBeenCalled();
+    });
+
+    it("Given: the network fails When: refreshToken is called Then: should keep the session and throw a 503 AuthApiError", async () => {
+      mockGetOrganizationSlug.mockReturnValue(null);
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
+      const error = await adapter.refreshToken().catch((e: unknown) => e);
+
+      expect((error as AuthApiError).statusCode).toBe(503);
+      expect(mockClearSession).not.toHaveBeenCalled();
+    });
   });
 });

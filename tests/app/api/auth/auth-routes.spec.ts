@@ -100,3 +100,96 @@ describe("BFF auth routes keep tokens out of the browser", () => {
     expect(JSON.stringify(body)).not.toContain("access-jwt");
   });
 });
+
+describe("BFF refresh keeps the session on transient backend failures", () => {
+  const fetchMock = vi.fn();
+
+  function refreshRequest() {
+    return new NextRequest("https://app.example.com/api/auth/refresh", {
+      method: "POST",
+    });
+  }
+
+  function backendError(status: number, body: unknown = { success: false }) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([401, 403])(
+    "Given: the backend rejects the refresh with %i When: refreshing Then: cookies are cleared and the status is kept",
+    async (status) => {
+      fetchMock.mockResolvedValue(
+        backendError(status, { success: false, message: "token_invalid" }),
+      );
+
+      const response = await refresh(refreshRequest());
+
+      expect(response.status).toBe(status);
+      expect(mockClearAuthCookies).toHaveBeenCalledTimes(1);
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([400, 429, 500, 502, 503])(
+    "Given: the backend answers %i When: refreshing Then: 503 and the cookies stay",
+    async (status) => {
+      fetchMock.mockResolvedValue(backendError(status));
+
+      const response = await refresh(refreshRequest());
+      const body = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(body).toEqual({
+        success: false,
+        message: "Refresh temporarily unavailable",
+      });
+      expect(mockClearAuthCookies).not.toHaveBeenCalled();
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
+  it("Given: the backend is unreachable When: refreshing Then: 503 and the cookies stay", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    const response = await refresh(refreshRequest());
+
+    expect(response.status).toBe(503);
+    expect(mockClearAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("Given: the backend answers an HTML error page (cold start) When: refreshing Then: 503 and the cookies stay", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Service waking up</html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const response = await refresh(refreshRequest());
+
+    expect(response.status).toBe(503);
+    expect(mockClearAuthCookies).not.toHaveBeenCalled();
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("Given: no refresh cookie When: refreshing Then: 401 without calling the backend (unchanged)", async () => {
+    mockGetRefreshToken.mockResolvedValue(undefined);
+
+    const response = await refresh(refreshRequest());
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

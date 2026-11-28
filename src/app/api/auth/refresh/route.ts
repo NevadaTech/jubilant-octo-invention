@@ -7,6 +7,20 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
+/** Backend statuses that mean the refresh token itself is no longer valid. */
+const SESSION_ENDING_STATUSES = new Set([401, 403]);
+
+/**
+ * Any other failure (rate limit, 5xx, network, cold-start HTML) is transient:
+ * keep the cookies so the session survives and the client can retry later.
+ */
+function refreshUnavailable() {
+  return NextResponse.json(
+    { success: false, message: "Refresh temporarily unavailable" },
+    { status: 503 },
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
     const refreshToken = await getRefreshTokenFromCookie();
@@ -33,12 +47,17 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ refreshToken }),
     });
 
-    const result = await response.json();
-
-    if (!response.ok) {
+    if (SESSION_ENDING_STATUSES.has(response.status)) {
+      const result = await response.json().catch(() => ({ success: false }));
       await clearAuthCookies();
       return NextResponse.json(result, { status: response.status });
     }
+
+    if (!response.ok) {
+      return refreshUnavailable();
+    }
+
+    const result = await response.json();
 
     const data = result.data || result;
 
@@ -59,10 +78,6 @@ export async function POST(request: NextRequest) {
       data: rest,
     });
   } catch {
-    await clearAuthCookies();
-    return NextResponse.json(
-      { success: false, message: "Refresh failed" },
-      { status: 500 },
-    );
+    return refreshUnavailable();
   }
 }
