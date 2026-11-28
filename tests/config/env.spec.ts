@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { env } from "@/config/env";
+import { env, envSchema } from "@/config/env";
 
 describe("env", () => {
   describe("defaults", () => {
@@ -27,5 +27,51 @@ describe("env", () => {
       // Assert
       expect(env.NEXT_PUBLIC_ENABLE_MOCK_API).toBe(false);
     });
+  });
+});
+
+describe("env server-only proxy timeouts", () => {
+  it("Given: no API_PROXY_TIMEOUT_MS When: accessing env Then: defaults to 30000", () => {
+    expect(env.API_PROXY_TIMEOUT_MS).toBe(30000);
+  });
+
+  it("Given: no API_PROXY_EXPORT_TIMEOUT_MS When: accessing env Then: defaults to 55000", () => {
+    expect(env.API_PROXY_EXPORT_TIMEOUT_MS).toBe(55000);
+  });
+
+  it.each(["API_PROXY_TIMEOUT_MS", "API_PROXY_EXPORT_TIMEOUT_MS"])(
+    "Given: %s=\"45000\" When: parsing Then: it becomes the number 45000",
+    (name) => {
+      const parsed = envSchema.safeParse({ [name]: "45000" });
+
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.[name as keyof typeof parsed.data]).toBe(45000);
+    },
+  );
+
+  it.each([
+    ["API_PROXY_TIMEOUT_MS", "0"],
+    ["API_PROXY_TIMEOUT_MS", "-1"],
+    ["API_PROXY_TIMEOUT_MS", "1.5"],
+    ["API_PROXY_TIMEOUT_MS", "abc"],
+    ["API_PROXY_EXPORT_TIMEOUT_MS", "0"],
+    ["API_PROXY_EXPORT_TIMEOUT_MS", "-5"],
+    ["API_PROXY_EXPORT_TIMEOUT_MS", "2.5"],
+    ["API_PROXY_EXPORT_TIMEOUT_MS", "soon"],
+  ])(
+    "Given: %s=%s When: parsing Then: validation fails on that variable",
+    (name, value) => {
+      const parsed = envSchema.safeParse({ [name]: value });
+
+      expect(parsed.success).toBe(false);
+      expect(Object.keys(parsed.error!.flatten().fieldErrors)).toEqual([name]);
+    },
+  );
+
+  it("Given: an empty API_PROXY_TIMEOUT_MS When: parsing Then: the default applies", () => {
+    const parsed = envSchema.safeParse({ API_PROXY_TIMEOUT_MS: "" });
+
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.API_PROXY_TIMEOUT_MS).toBe(30000);
   });
 });

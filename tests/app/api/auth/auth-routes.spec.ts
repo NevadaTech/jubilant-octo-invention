@@ -1,19 +1,39 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockSetAuthCookies, mockClearAuthCookies, mockGetRefreshToken } =
-  vi.hoisted(() => ({
-    mockSetAuthCookies: vi.fn(),
-    mockClearAuthCookies: vi.fn(),
-    mockGetRefreshToken: vi.fn(),
-  }));
-
-vi.mock("@/app/api/auth/cookies", () => ({
-  setAuthCookies: mockSetAuthCookies,
-  clearAuthCookies: mockClearAuthCookies,
-  getRefreshTokenFromCookie: mockGetRefreshToken,
-  getAccessTokenFromCookie: vi.fn(),
+const {
+  mockSetAuthCookies,
+  mockClearAuthCookies,
+  mockGetRefreshToken,
+  mockGetAccessToken,
+  mockEnv,
+} = vi.hoisted(() => ({
+  mockSetAuthCookies: vi.fn(),
+  mockClearAuthCookies: vi.fn(),
+  mockGetRefreshToken: vi.fn(),
+  mockGetAccessToken: vi.fn(),
+  mockEnv: {
+    NEXT_PUBLIC_API_URL: "https://api.validated.example",
+    API_PROXY_TIMEOUT_MS: 30000,
+    API_PROXY_EXPORT_TIMEOUT_MS: 55000,
+  },
 }));
+
+vi.mock("@/config/env", () => ({ env: mockEnv }));
+
+// The cookie writers run for real (spied) so tests can assert Set-Cookie.
+vi.mock("@/app/api/auth/cookies", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/app/api/auth/cookies")>();
+  mockSetAuthCookies.mockImplementation(actual.setAuthCookies);
+  mockClearAuthCookies.mockImplementation(actual.clearAuthCookies);
+  return {
+    setAuthCookies: mockSetAuthCookies,
+    clearAuthCookies: mockClearAuthCookies,
+    getRefreshTokenFromCookie: mockGetRefreshToken,
+    getAccessTokenFromCookie: mockGetAccessToken,
+  };
+});
 
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as refresh } from "@/app/api/auth/refresh/route";
@@ -76,6 +96,7 @@ describe("BFF auth routes keep tokens out of the browser", () => {
 
     expect(response.status).toBe(200);
     expect(mockSetAuthCookies).toHaveBeenCalledWith(
+      expect.anything(),
       "access-jwt",
       "refresh-jwt",
       tokens.accessTokenExpiresAt,
@@ -102,6 +123,7 @@ describe("BFF auth routes keep tokens out of the browser", () => {
 
     expect(response.status).toBe(200);
     expect(mockSetAuthCookies).toHaveBeenCalledWith(
+      expect.anything(),
       "access-jwt",
       "refresh-jwt",
       tokens.accessTokenExpiresAt,
@@ -431,6 +453,384 @@ describe("BFF refresh when another tab already rotated the token", () => {
       message: "Refresh token already rotated",
     });
     expect(mockClearAuthCookies).not.toHaveBeenCalled();
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+});
+
+/** Set-Cookie lines reduced to `name|path|max-age|value`. */
+function setCookieSummary(response: Response): string[] {
+  return response.headers.getSetCookie().map((line) => {
+    const [pair, ...attrs] = line.split(";").map((p) => p.trim());
+    const attr = (key: string) =>
+      attrs
+        .find((a) => a.toLowerCase().startsWith(`${key}=`))
+        ?.split("=")[1];
+    const [name, value] = pair.split("=");
+    return `${name}|${attr("path")}|${attr("max-age") === "0" ? "cleared" : "set"}|${value}`;
+  });
+}
+
+/** A backend that never answers until the request signal aborts. */
+function hangingBackend(_url: string, init: RequestInit) {
+  return new Promise<Response>((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+  });
+}
+
+const UPSTREAM_TIMEOUT = { success: false, message: "Upstream timeout" };
+
+function loginRequest(body: unknown = validLogin) {
+  return new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+    method: "POST",
+    headers: jsonSameOrigin,
+    body: JSON.stringify(body),
+  });
+}
+
+function postTo(path: string) {
+  return new NextRequest(`${APP_ORIGIN}${path}`, {
+    method: "POST",
+    headers: sameOrigin,
+  });
+}
+
+describe("BFF auth routes use the validated env base URL (NEV-164)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://raw-process-env.example");
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+    mockGetAccessToken.mockResolvedValue("access-jwt");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    mockGetAccessToken.mockReset();
+  });
+
+  it("Given: a login When: calling the backend Then: it uses env.NEXT_PUBLIC_API_URL", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+
+    await login(loginRequest());
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.validated.example/auth/login",
+    );
+  });
+
+  it("Given: a refresh When: calling the backend Then: it uses env.NEXT_PUBLIC_API_URL", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+
+    await refresh(postTo("/api/auth/refresh"));
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.validated.example/auth/refresh",
+    );
+  });
+
+  it("Given: a logout with an access cookie When: calling the backend Then: it uses env.NEXT_PUBLIC_API_URL and sends the bearer", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    const response = await logout(postTo("/api/auth/logout"));
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.validated.example/auth/logout");
+    expect(new Headers(init.headers).get("authorization")).toBe(
+      "Bearer access-jwt",
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true });
+  });
+});
+
+describe("BFF auth routes time out the backend call (NEV-158)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mockEnv.API_PROXY_TIMEOUT_MS = 30000;
+    mockGetAccessToken.mockReset();
+  });
+
+  it.each([
+    ["login", () => login(loginRequest())],
+    ["refresh", () => refresh(postTo("/api/auth/refresh"))],
+    ["logout", () => logout(postTo("/api/auth/logout"))],
+  ])(
+    "Given: a %s When: calling the backend Then: the request carries AbortSignal.timeout(env.API_PROXY_TIMEOUT_MS)",
+    async (_name, call) => {
+      mockGetAccessToken.mockResolvedValue("access-jwt");
+      const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+      fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+
+      await call();
+
+      expect(timeoutSpy).toHaveBeenCalledWith(30000);
+      const init = fetchMock.mock.calls[0][1] as RequestInit;
+      expect(init.signal).toBe(timeoutSpy.mock.results[0].value);
+    },
+  );
+
+  it("Given: a login slower than the timeout When: logging in Then: 504 Upstream timeout and no cookies", async () => {
+    mockEnv.API_PROXY_TIMEOUT_MS = 20;
+    fetchMock.mockImplementation(hangingBackend);
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual(UPSTREAM_TIMEOUT);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("Given: a refresh slower than the timeout When: refreshing Then: 504 Upstream timeout and the session cookies stay", async () => {
+    mockEnv.API_PROXY_TIMEOUT_MS = 20;
+    fetchMock.mockImplementation(hangingBackend);
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual(UPSTREAM_TIMEOUT);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(mockClearAuthCookies).not.toHaveBeenCalled();
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("Given: a logout slower than the timeout When: logging out Then: 504 Upstream timeout but the cookies are still cleared", async () => {
+    mockEnv.API_PROXY_TIMEOUT_MS = 20;
+    mockGetAccessToken.mockResolvedValue("access-jwt");
+    fetchMock.mockImplementation(hangingBackend);
+
+    const response = await logout(postTo("/api/auth/logout"));
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual(UPSTREAM_TIMEOUT);
+    expect(setCookieSummary(response)).toEqual([
+      "nevada_access_token|/|cleared|",
+      "nevada_refresh_token|/api/auth|cleared|",
+      "nevada_refresh_token|/|cleared|",
+    ]);
+  });
+
+  it("Given: a logout whose backend is unreachable (not a timeout) When: logging out Then: 200 and cookies cleared (unchanged)", async () => {
+    mockGetAccessToken.mockResolvedValue("access-jwt");
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    const response = await logout(postTo("/api/auth/logout"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true });
+    expect(setCookieSummary(response)).toHaveLength(3);
+  });
+});
+
+describe("BFF auth cookies use the /api/auth refresh path (NEV-173)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const issued = [
+    "nevada_access_token|/|set|access-jwt",
+    "nevada_refresh_token|/api/auth|set|refresh-jwt",
+    "nevada_refresh_token|/|cleared|",
+  ];
+  const cleared = [
+    "nevada_access_token|/|cleared|",
+    "nevada_refresh_token|/api/auth|cleared|",
+    "nevada_refresh_token|/|cleared|",
+  ];
+
+  it("Given: a successful login When: cookies are set Then: refresh lives on /api/auth and the legacy / one is cleared", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens, user: { id: "u1" } }));
+
+    const response = await login(loginRequest());
+
+    expect(setCookieSummary(response)).toEqual(issued);
+  });
+
+  it("Given: a successful refresh When: cookies rotate Then: refresh lives on /api/auth and the legacy / one is cleared", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(200);
+    expect(setCookieSummary(response)).toEqual(issued);
+  });
+
+  it("Given: the backend rejects the refresh with 401 When: refreshing Then: both refresh paths and the access cookie are cleared", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ success: false, message: "expired" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "expired",
+    });
+    expect(setCookieSummary(response)).toEqual(cleared);
+  });
+
+  it("Given: a transient refresh failure When: refreshing Then: 503 and no Set-Cookie at all (NEV-170 unchanged)", async () => {
+    fetchMock.mockResolvedValue(new Response("oops", { status: 500 }));
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("Given: a logout When: cookies are cleared Then: both refresh paths and the access cookie expire", async () => {
+    const response = await logout(postTo("/api/auth/logout"));
+
+    expect(response.status).toBe(200);
+    expect(setCookieSummary(response)).toEqual(cleared);
+  });
+});
+
+describe("BFF login validates the backend response (NEV-173)", () => {
+  const fetchMock = vi.fn();
+  const INVALID_AUTH = {
+    success: false,
+    message: "Invalid authentication response",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const { accessToken: _a, ...withoutAccess } = tokens;
+  const { refreshToken: _r, ...withoutRefresh } = tokens;
+  const { accessTokenExpiresAt: _ae, ...withoutAccessExpiry } = tokens;
+  const { refreshTokenExpiresAt: _re, ...withoutRefreshExpiry } = tokens;
+
+  it.each([
+    ["no accessToken", () => backendOk(withoutAccess)],
+    ["no refreshToken", () => backendOk(withoutRefresh)],
+    ["no accessTokenExpiresAt", () => backendOk(withoutAccessExpiry)],
+    ["no refreshTokenExpiresAt", () => backendOk(withoutRefreshExpiry)],
+    ["an empty accessToken", () => backendOk({ ...tokens, accessToken: "" })],
+    [
+      "an unparseable refreshTokenExpiresAt",
+      () => backendOk({ ...tokens, refreshTokenExpiresAt: "soon" }),
+    ],
+    [
+      "no data",
+      () => new Response(JSON.stringify({ success: true }), { status: 200 }),
+    ],
+    [
+      "a non-JSON body",
+      () =>
+        new Response("<html>ok</html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+    ],
+  ])(
+    "Given: a 2xx backend response with %s When: logging in Then: 502 Invalid authentication response and no cookies",
+    async (_label, backendResponse) => {
+      fetchMock.mockResolvedValue(backendResponse());
+
+      const response = await login(loginRequest());
+
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual(INVALID_AUTH);
+      expect(response.headers.getSetCookie()).toEqual([]);
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
+  it("Given: a backend login error with extra fields When: logging in Then: only success, message, error and statusCode are returned with the backend status", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          message: "Invalid credentials",
+          error: "Unauthorized",
+          statusCode: 401,
+          stack: "Error: at AuthService.login",
+          details: { userId: "u1", attempts: 3 },
+          timestamp: "2030-01-01T00:00:00.000Z",
+        }),
+        { status: 401, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "Invalid credentials",
+      error: "Unauthorized",
+      statusCode: 401,
+    });
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("Given: a backend validation error with a message list When: logging in Then: the list is kept", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: ["email must be an email"],
+          error: "Bad Request",
+          statusCode: 400,
+        }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: ["email must be an email"],
+      error: "Bad Request",
+      statusCode: 400,
+    });
+  });
+
+  it("Given: a backend error page that is not JSON When: logging in Then: the status is kept with { success: false } only", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Bad gateway</html>", {
+        status: 502,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ success: false });
     expect(mockSetAuthCookies).not.toHaveBeenCalled();
   });
 });

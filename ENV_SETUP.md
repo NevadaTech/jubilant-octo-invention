@@ -57,6 +57,7 @@ npm run dev
 - **Expuesto al navegador:** ✅ Sí (NEXT*PUBLIC*)
 - **Nota:** Las llamadas autenticadas salen del servidor Next.js (proxy), no del navegador; CORS del backend solo afecta a las llamadas no autenticadas de recuperacion de contraseña, que deben aceptarse desde `NEXT_PUBLIC_APP_URL`
 - **Nota:** Las subidas pasan por el proxy, por eso el frontend limita los archivos a 4 MB (Vercel limita el body de las funciones a ~4.5 MB)
+- **Nota:** El proxy, las rutas BFF de auth y `server-fetch.ts` leen el valor validado de `src/config/env.ts` (`env.NEXT_PUBLIC_API_URL`); una URL inválida hace fallar el arranque en vez de usarse en silencio
 
 #### `NEXT_PUBLIC_API_TIMEOUT`
 
@@ -68,7 +69,37 @@ npm run dev
 - **Expuesto al navegador:** ✅ Sí (NEXT*PUBLIC*)
 - **Nota:** Aumenta si tienes requests largas, disminuye para fallar más rápido
 
+#### `API_PROXY_TIMEOUT_MS`
+
+- **Descripción:** Timeout (en milisegundos) de la llamada al backend desde el proxy BFF `/api/proxy/*` y desde las rutas BFF de auth (`/api/auth/login`, `/refresh`, `/logout`), aplicado con `AbortSignal.timeout`
+- **Default:** `30000` (30 segundos)
+- **Tipo:** Entero positivo (vacío = default; `0`, negativos, decimales o texto hacen fallar la validación de `env.ts`)
+- **Requerido:** ❌ No
+- **Expuesto al navegador:** ❌ No (solo servidor)
+- **Al expirar:** responde **504** `{ "success": false, "message": "Upstream timeout" }`. En `/api/auth/refresh` el 504 conserva las cookies (el cliente lo trata como fallo transitorio, igual que el 503); en `/api/auth/logout` las cookies se borran igual
+
+#### `API_PROXY_EXPORT_TIMEOUT_MS`
+
+- **Descripción:** Timeout (en milisegundos) del proxy para las rutas de reportes/exportaciones (`/api/proxy/reports/...`), que pueden tardar más
+- **Default:** `55000` (55 segundos)
+- **Tipo:** Entero positivo (misma validación que `API_PROXY_TIMEOUT_MS`)
+- **Requerido:** ❌ No
+- **Expuesto al navegador:** ❌ No (solo servidor)
+- **⚠️ Importante:** Mantenelo por debajo de `maxDuration` de la ruta del proxy (60 s); si no, Vercel corta la función antes de que el proxy pueda responder 504
+
+#### Respuestas del proxy BFF
+
+- Toda respuesta de `/api/proxy/*` lleva `Cache-Control: private, no-store` (se ignora el valor del backend)
+- Un redirect del backend (300, 301, 302, 303, 307, 308) se responde **502** `{ "success": false, "message": "Unexpected upstream redirect" }` y nunca se reenvía el `Location`
+- La regla de caché inmutable de `vercel.json` (`.js`, `.css`, imágenes, fuentes) excluye las rutas `/api/`
+
 ### 🔐 Configuración de Autenticación
+
+#### Cookies de sesión (rutas BFF)
+
+- `nevada_access_token`: HttpOnly, `path: "/"` (la leen el proxy, `server-fetch.ts` y las páginas)
+- `nevada_refresh_token`: HttpOnly, `path: "/api/auth"`; el navegador solo la envía a las rutas BFF de auth. Al crearla o borrarla también se borra cualquier copia antigua con `path: "/"`
+- Login valida la respuesta del backend (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) antes de crear cookies; si falta algo responde **502** `{ "success": false, "message": "Invalid authentication response" }` sin cookies. Los errores de login solo devuelven `success`, `message`, `error` y `statusCode` del backend
 
 #### `NEXT_PUBLIC_AUTH_COOKIE_NAME`
 
@@ -222,6 +253,8 @@ NEXT_PUBLIC_APP_URL=https://app.example.com
 NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=https://api.example.com
 NEXT_PUBLIC_API_TIMEOUT=30000
+API_PROXY_TIMEOUT_MS=30000
+API_PROXY_EXPORT_TIMEOUT_MS=55000
 NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
 NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=false

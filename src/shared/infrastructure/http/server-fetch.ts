@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+import { env } from "@/config/env";
 
 /**
  * Server-side fetch helper for RSC data prefetching.
@@ -14,7 +13,7 @@ export async function serverFetch<T>(
   const accessToken = cookieStore.get("nevada_access_token")?.value;
   const orgSlug = cookieStore.get("nevada_org_slug")?.value;
 
-  const url = new URL(`${API_URL}${path}`);
+  const url = new URL(`${env.NEXT_PUBLIC_API_URL}${path}`);
   if (options?.params) {
     for (const [key, value] of Object.entries(options.params)) {
       if (value !== undefined && value !== null) {
