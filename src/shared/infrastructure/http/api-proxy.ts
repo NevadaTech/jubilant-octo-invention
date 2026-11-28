@@ -1,4 +1,3 @@
-import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 /**
  * Same-origin BFF proxy core.
  *
@@ -8,6 +7,8 @@ import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers"
  * backend can live on different domains because only this server talks to the
  * backend.
  */
+
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
@@ -71,7 +72,6 @@ function buildTargetUrl(
   return target;
 }
 
-/** CSRF guard: a mutating request must come from this app's own origin. */
 /**
  * CSRF guard shared by the proxy and the BFF auth routes: the browser always
  * sends Origin on cross-site POSTs, so a missing or foreign Origin is rejected.

@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     if (accessToken) {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
-      ...bffTrustHeaders(request),
+        ...bffTrustHeaders(request),
         Authorization: `Bearer ${accessToken}`,
       };
       if (organizationSlug) {

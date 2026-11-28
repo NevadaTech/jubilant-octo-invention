@@ -7,6 +7,10 @@ import { isIP } from "node:net";
  *
  * The IP comes from the platform's `x-forwarded-for` (first hop, set by
  * Vercel) or `x-real-ip`; a browser-supplied `X-Client-IP` is never used.
+ *
+ * Vercel overwrites `x-forwarded-for`, so the first entry is the real client.
+ * Behind another proxy that appends instead of overwriting, a client could
+ * choose its rate-limit IP: make that proxy overwrite the header first.
  */
 export function bffTrustHeaders(
   request: Request,

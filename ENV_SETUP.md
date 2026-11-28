@@ -93,6 +93,7 @@ npm run dev
 - **Requerido:** ⚠️ Recomendado en producción
 - **Expuesto al navegador:** ❌ No (solo servidor; nunca con prefijo `NEXT_PUBLIC_`)
 - **⚠️ Importante:** Debe tener exactamente el mismo valor que `BFF_SHARED_SECRET` en el backend (Render). Generá uno largo y aleatorio, p. ej. `openssl rand -hex 32`
+- **⚠️ Fuera de Vercel:** la IP se toma del primer valor de `x-forwarded-for`. Vercel sobrescribe ese header; detrás de otro proxy (nginx, Docker) configuralo para que lo sobrescriba en vez de agregar, o un cliente podría elegir su IP de rate limit
 
 ### 🧪 Desarrollo y Testing
 
