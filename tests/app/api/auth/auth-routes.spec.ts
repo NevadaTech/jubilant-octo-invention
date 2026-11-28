@@ -395,3 +395,42 @@ describe("BFF auth routes forward the client IP to the backend", () => {
     expect(headers.get("x-bff-secret")).toBe("s3cret");
   });
 });
+
+describe("BFF refresh when another tab already rotated the token", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("Given: the backend answers 409 refresh_token_rotated When: refreshing Then: 409 and the cookies stay", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: false, error: "refresh_token_rotated" }),
+        { status: 409, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const response = await refresh(
+      new NextRequest(`${APP_ORIGIN}/api/auth/refresh`, {
+        method: "POST",
+        headers: sameOrigin,
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body).toEqual({
+      success: false,
+      message: "Refresh token already rotated",
+    });
+    expect(mockClearAuthCookies).not.toHaveBeenCalled();
+    expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+});

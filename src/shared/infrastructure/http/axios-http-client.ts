@@ -5,6 +5,7 @@ import axios, {
 } from "axios";
 import { env } from "@/config/env";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
+import { refreshSession } from "@/modules/authentication/infrastructure/services/session-refresh";
 import type {
   HttpClientPort,
   HttpClientConfig,
@@ -24,7 +25,6 @@ const BFF_PROXY_BASE_URL = "/api/proxy";
  */
 export class AxiosHttpClient implements HttpClientPort {
   private readonly instance: AxiosInstance;
-  private refreshPromise: Promise<boolean> | null = null;
 
   constructor(config?: HttpClientConfig) {
     this.instance = axios.create({
@@ -108,72 +108,27 @@ export class AxiosHttpClient implements HttpClientPort {
   }
 
   /**
-   * Performs token refresh via BFF with concurrency protection.
-   * Returns true if refresh succeeded, false otherwise. Only a 401/403 from
-   * the BFF ends the session; a transient failure (503, offline) keeps it so
-   * the user is not logged out by a backend restart or rate limit.
+   * Refreshes through the shared `refreshSession` (one request per tab, Web
+   * Locks across tabs). Returns true when the request can be replayed: either
+   * this call refreshed, or another tab already rotated the token (409). Only
+   * an invalid refresh token (401/403) ends the session; transient failures
+   * keep it so a backend restart or rate limit does not log the user out.
    */
   private async performRefresh(): Promise<boolean> {
-    if (this.refreshPromise) {
-      return this.refreshPromise;
+    const outcome = await refreshSession();
+
+    if (outcome === "refreshed" || outcome === "rotated") {
+      return true;
     }
 
-    const refresh = (async () => {
-      try {
-        const organizationSlug = TokenService.getOrganizationSlug();
-
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-        };
-        if (organizationSlug) {
-          headers["X-Organization-Slug"] = organizationSlug;
-        }
-
-        const refreshResponse = await fetch("/api/auth/refresh", {
-          method: "POST",
-          headers,
-          credentials: "include",
-        });
-
-        if (refreshResponse.ok) {
-          // The refreshed token is already in the HttpOnly cookie.
-          const result = await refreshResponse.json();
-          if (result.data?.accessTokenExpiresAt) {
-            TokenService.setExpiresAt(result.data.accessTokenExpiresAt);
-          }
-          return true;
-        }
-
-        if (refreshResponse.status === 401 || refreshResponse.status === 403) {
-          TokenService.clearSession();
-
-          if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("auth:session-expired"));
-          }
-        }
-
-        return false;
-      } catch {
-        // Offline or BFF unreachable: transient, keep the session.
-        return false;
+    if (outcome === "expired") {
+      TokenService.clearSession();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("auth:session-expired"));
       }
-    })();
+    }
 
-    this.refreshPromise = refresh;
-
-    void refresh.then((refreshed) => {
-      if (!refreshed) {
-        // Never reuse a failure: the next 401 must try again.
-        this.refreshPromise = null;
-        return;
-      }
-      // Share a success briefly so a burst of 401s replays without refreshing.
-      setTimeout(() => {
-        if (this.refreshPromise === refresh) this.refreshPromise = null;
-      }, 10_000);
-    });
-
-    return refresh;
+    return false;
   }
 
   private toHttpResponse<T>(response: {

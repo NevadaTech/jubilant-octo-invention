@@ -59,6 +59,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(result, { status: response.status });
     }
 
+    if (response.status === 409) {
+      // Another tab already rotated this refresh token (backend grace window):
+      // the browser's cookies hold the new tokens, so leave them untouched.
+      return NextResponse.json(
+        { success: false, message: "Refresh token already rotated" },
+        { status: 409 },
+      );
+    }
+
     if (!response.ok) {
       return refreshUnavailable();
     }

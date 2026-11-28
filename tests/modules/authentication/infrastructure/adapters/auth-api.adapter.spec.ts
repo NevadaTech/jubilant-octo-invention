@@ -19,6 +19,7 @@ const mockGetOrganizationSlug = vi.fn();
 const mockClearSession = vi.fn();
 const mockIsTokenExpired = vi.fn();
 const mockGetUser = vi.fn();
+const mockGetTokenExpiry = vi.fn(() => new Date("2027-06-01T00:00:00.000Z"));
 
 vi.mock(
   "@/modules/authentication/infrastructure/services/token.service",
@@ -33,6 +34,7 @@ vi.mock(
       clearSession: () => mockClearSession(),
       isTokenExpired: () => mockIsTokenExpired(),
       getUser: () => mockGetUser(),
+      getTokenExpiry: () => mockGetTokenExpiry(),
       setTokens: vi.fn(),
       clearTokens: () => mockClearSession(),
       getAccessToken: vi.fn().mockReturnValue(null),

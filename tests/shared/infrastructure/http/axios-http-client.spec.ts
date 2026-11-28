@@ -529,6 +529,33 @@ describe("AxiosHttpClient", () => {
       expect(mockAxiosInstance.get).not.toHaveBeenCalled();
     });
 
+    it("Given: a 401 When: the BFF says another tab already rotated the token (409) Then: should replay the request without ending the session", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: false, status: 409, json: () => Promise.resolve({}) }),
+      );
+      const dispatchSpy = vi.fn();
+      vi.stubGlobal("window", { dispatchEvent: dispatchSpy });
+      const instanceCall = vi.fn().mockResolvedValue(axiosResponse({ replayed: true }));
+      Object.assign(client as unknown as { instance: unknown }, {
+        instance: Object.assign(instanceCall, mockAxiosInstance),
+      });
+      // Re-register interceptors against the callable instance
+      (client as unknown as { setupInterceptors: () => void }).setupInterceptors();
+
+      const error = {
+        response: { status: 401 },
+        config: { url: "/products", _retry: false, headers: {} },
+      };
+
+      await expect(getResponseErrorInterceptor()(error)).resolves.toEqual(
+        axiosResponse({ replayed: true }),
+      );
+      expect(instanceCall).toHaveBeenCalledWith(error.config);
+      expect(mockTokenService.clearSession).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
     it("Given: a failed refresh When: the next 401 arrives Then: should refresh again instead of reusing the failure", async () => {
       const mockFetch = vi
         .fn()
