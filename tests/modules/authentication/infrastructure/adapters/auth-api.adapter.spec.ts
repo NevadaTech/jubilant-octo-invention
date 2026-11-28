@@ -102,7 +102,7 @@ describe("AuthApiAdapter", () => {
       });
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/login",
+        "/api/auth/login",
         expect.objectContaining({
           method: "POST",
           credentials: "include",
@@ -186,7 +186,7 @@ describe("AuthApiAdapter", () => {
       await adapter.logout();
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/logout",
+        "/api/auth/logout",
         expect.objectContaining({
           method: "POST",
           credentials: "include",
@@ -264,7 +264,7 @@ describe("AuthApiAdapter", () => {
       const tokens = await adapter.refreshToken();
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/refresh",
+        "/api/auth/refresh",
         expect.objectContaining({
           method: "POST",
           credentials: "include",

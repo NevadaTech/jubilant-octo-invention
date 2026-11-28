@@ -22,7 +22,12 @@ import {
 
 export class AuthApiAdapter implements AuthRepositoryPort {
   private readonly baseUrl = env.NEXT_PUBLIC_API_URL;
-  private readonly bffUrl = env.NEXT_PUBLIC_APP_URL;
+  /**
+   * BFF auth routes are same-origin and relative, so the HttpOnly cookies land
+   * on the host the user is on (previews, www vs apex) and CSP connect-src
+   * 'self' allows them.
+   */
+  private readonly bffUrl = "";
 
   async login(
     credentials: LoginCredentials,
