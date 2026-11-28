@@ -350,3 +350,48 @@ describe("BFF auth routes reject cross-site requests (CSRF)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("BFF auth routes forward the client IP to the backend", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("BFF_SHARED_SECRET", "s3cret");
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("Given: a shared secret When: logging in Then: the backend gets X-Client-IP and X-BFF-Secret", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens, user: { id: "u1" } }));
+    const request = new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+      method: "POST",
+      headers: { ...jsonSameOrigin, "x-forwarded-for": "203.0.113.7" },
+      body: JSON.stringify(validLogin),
+    });
+
+    await login(request);
+
+    const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers);
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7");
+    expect(headers.get("x-bff-secret")).toBe("s3cret");
+  });
+
+  it("Given: a shared secret When: refreshing Then: the backend gets X-Client-IP and X-BFF-Secret", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+    const request = new NextRequest(`${APP_ORIGIN}/api/auth/refresh`, {
+      method: "POST",
+      headers: { ...sameOrigin, "x-real-ip": "203.0.113.8" },
+    });
+
+    await refresh(request);
+
+    const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers);
+    expect(headers.get("x-client-ip")).toBe("203.0.113.8");
+    expect(headers.get("x-bff-secret")).toBe("s3cret");
+  });
+});

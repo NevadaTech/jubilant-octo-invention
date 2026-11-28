@@ -1,3 +1,4 @@
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getRefreshTokenFromCookie,
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      ...bffTrustHeaders(request),
     };
     if (organizationSlug) {
       headers["X-Organization-Slug"] = organizationSlug;

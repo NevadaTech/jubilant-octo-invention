@@ -1,3 +1,4 @@
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 import { NextRequest, NextResponse } from "next/server";
 import { setAuthCookies } from "@/app/api/auth/cookies";
 import {
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest) {
       headers: {
         "Content-Type": "application/json",
         "X-Organization-Slug": organizationSlug,
+        ...bffTrustHeaders(request),
       },
       body: JSON.stringify({ email, password }),
     });

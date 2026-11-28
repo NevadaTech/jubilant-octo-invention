@@ -1,3 +1,4 @@
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 /**
  * Same-origin BFF proxy core.
  *
@@ -32,6 +33,8 @@ export interface ProxyDeps {
   apiUrl: string;
   /** Access token read from the HttpOnly cookie, or null when absent. */
   accessToken: string | null;
+  /** Server-only BFF_SHARED_SECRET; when set, the client IP is forwarded. */
+  bffSecret?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -107,6 +110,11 @@ export async function proxyToBackend(
     if (value) headers.set(name, value);
   }
   headers.set("authorization", `Bearer ${deps.accessToken}`);
+  for (const [name, value] of Object.entries(
+    bffTrustHeaders(request, deps.bffSecret),
+  )) {
+    headers.set(name, value);
+  }
 
   const body = METHODS_WITHOUT_BODY.has(method)
     ? undefined

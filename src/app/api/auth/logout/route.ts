@@ -1,3 +1,4 @@
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getAccessTokenFromCookie,
@@ -19,6 +20,7 @@ export async function POST(request: NextRequest) {
     if (accessToken) {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
+      ...bffTrustHeaders(request),
         Authorization: `Bearer ${accessToken}`,
       };
       if (organizationSlug) {
