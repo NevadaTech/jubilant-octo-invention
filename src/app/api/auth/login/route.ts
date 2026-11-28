@@ -1,18 +1,33 @@
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
 import { NextRequest, NextResponse } from "next/server";
 import { setAuthCookies } from "@/app/api/auth/cookies";
+import {
+  invalidLoginRequest,
+  loginRequestSchema,
+  rejectCrossOrigin,
+  rejectNonJson,
+} from "@/app/api/auth/request-guards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export async function POST(request: NextRequest) {
+  const rejected = rejectCrossOrigin(request) ?? rejectNonJson(request);
+  if (rejected) return rejected;
+
+  const parsed = loginRequestSchema.safeParse(
+    await request.json().catch(() => undefined),
+  );
+  if (!parsed.success) return invalidLoginRequest();
+  const { organizationSlug, email, password } = parsed.data;
+
   try {
-    const body = await request.json();
-    const { organizationSlug, email, password } = body;
 
     const response = await fetch(`${API_URL}/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Organization-Slug": organizationSlug,
+        ...bffTrustHeaders(request),
       },
       body: JSON.stringify({ email, password }),
     });

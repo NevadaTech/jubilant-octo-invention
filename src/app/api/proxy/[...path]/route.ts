@@ -15,6 +15,7 @@ async function handle(request: NextRequest, context: RouteContext) {
   return proxyToBackend(request, path, {
     apiUrl: API_URL,
     accessToken: await getAccessTokenFromCookie(),
+    bffSecret: process.env.BFF_SHARED_SECRET,
   });
 }
 

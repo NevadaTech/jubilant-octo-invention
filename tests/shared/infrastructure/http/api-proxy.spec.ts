@@ -287,3 +287,44 @@ describe("proxyToBackend", () => {
     expect(response.status).toBe(502);
   });
 });
+
+describe("proxyToBackend client IP forwarding", () => {
+  it("Given: a shared secret When: proxied Then: sends the client IP and secret, never the browser's copies", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(backendJson({ ok: true }));
+    const request = new Request(`${APP}/api/proxy/products`, {
+      headers: {
+        "x-forwarded-for": "203.0.113.7",
+        "X-Client-IP": "6.6.6.6",
+        "X-BFF-Secret": "forged",
+      },
+    });
+
+    await proxyToBackend(request, ["products"], {
+      apiUrl: API_URL,
+      accessToken: "cookie-token",
+      bffSecret: "s3cret",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    const headers = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers);
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7");
+    expect(headers.get("x-bff-secret")).toBe("s3cret");
+  });
+
+  it("Given: no shared secret When: proxied Then: neither header is sent (unchanged)", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(backendJson({ ok: true }));
+    const request = new Request(`${APP}/api/proxy/products`, {
+      headers: { "x-forwarded-for": "203.0.113.7", "X-BFF-Secret": "forged" },
+    });
+
+    await proxyToBackend(request, ["products"], {
+      apiUrl: API_URL,
+      accessToken: "cookie-token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    const headers = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers);
+    expect(headers.get("x-client-ip")).toBeNull();
+    expect(headers.get("x-bff-secret")).toBeNull();
+  });
+});

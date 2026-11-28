@@ -8,6 +8,8 @@
  * backend.
  */
 
+import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
+
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "accept-language",
@@ -32,6 +34,8 @@ export interface ProxyDeps {
   apiUrl: string;
   /** Access token read from the HttpOnly cookie, or null when absent. */
   accessToken: string | null;
+  /** Server-only BFF_SHARED_SECRET; when set, the client IP is forwarded. */
+  bffSecret?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -68,8 +72,11 @@ function buildTargetUrl(
   return target;
 }
 
-/** CSRF guard: a mutating request must come from this app's own origin. */
-function isSameOrigin(request: Request): boolean {
+/**
+ * CSRF guard shared by the proxy and the BFF auth routes: the browser always
+ * sends Origin on cross-site POSTs, so a missing or foreign Origin is rejected.
+ */
+export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   return origin === new URL(request.url).origin;
@@ -103,6 +110,11 @@ export async function proxyToBackend(
     if (value) headers.set(name, value);
   }
   headers.set("authorization", `Bearer ${deps.accessToken}`);
+  for (const [name, value] of Object.entries(
+    bffTrustHeaders(request, deps.bffSecret),
+  )) {
+    headers.set(name, value);
+  }
 
   const body = METHODS_WITHOUT_BODY.has(method)
     ? undefined

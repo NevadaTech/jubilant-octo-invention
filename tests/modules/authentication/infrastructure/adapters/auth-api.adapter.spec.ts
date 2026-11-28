@@ -19,6 +19,7 @@ const mockGetOrganizationSlug = vi.fn();
 const mockClearSession = vi.fn();
 const mockIsTokenExpired = vi.fn();
 const mockGetUser = vi.fn();
+const mockGetTokenExpiry = vi.fn(() => new Date("2027-06-01T00:00:00.000Z"));
 
 vi.mock(
   "@/modules/authentication/infrastructure/services/token.service",
@@ -33,6 +34,7 @@ vi.mock(
       clearSession: () => mockClearSession(),
       isTokenExpired: () => mockIsTokenExpired(),
       getUser: () => mockGetUser(),
+      getTokenExpiry: () => mockGetTokenExpiry(),
       setTokens: vi.fn(),
       clearTokens: () => mockClearSession(),
       getAccessToken: vi.fn().mockReturnValue(null),
@@ -102,7 +104,7 @@ describe("AuthApiAdapter", () => {
       });
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/login",
+        "/api/auth/login",
         expect.objectContaining({
           method: "POST",
           credentials: "include",
@@ -186,7 +188,7 @@ describe("AuthApiAdapter", () => {
       await adapter.logout();
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/logout",
+        "/api/auth/logout",
         expect.objectContaining({
           method: "POST",
           credentials: "include",
@@ -264,7 +266,7 @@ describe("AuthApiAdapter", () => {
       const tokens = await adapter.refreshToken();
 
       expect(fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/api/auth/refresh",
+        "/api/auth/refresh",
         expect.objectContaining({
           method: "POST",
           credentials: "include",
@@ -290,6 +292,34 @@ describe("AuthApiAdapter", () => {
         "Token refresh failed",
       );
       expect(mockClearSession).toHaveBeenCalled();
+    });
+
+    it("Given: the BFF answers 503 When: refreshToken is called Then: should keep the session and throw a 503 AuthApiError", async () => {
+      mockGetOrganizationSlug.mockReturnValue(null);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 503,
+          json: () => Promise.resolve({}),
+        }),
+      );
+
+      const error = await adapter.refreshToken().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(AuthApiError);
+      expect((error as AuthApiError).statusCode).toBe(503);
+      expect(mockClearSession).not.toHaveBeenCalled();
+    });
+
+    it("Given: the network fails When: refreshToken is called Then: should keep the session and throw a 503 AuthApiError", async () => {
+      mockGetOrganizationSlug.mockReturnValue(null);
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
+      const error = await adapter.refreshToken().catch((e: unknown) => e);
+
+      expect((error as AuthApiError).statusCode).toBe(503);
+      expect(mockClearSession).not.toHaveBeenCalled();
     });
   });
 });

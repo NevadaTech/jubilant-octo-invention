@@ -86,6 +86,15 @@ npm run dev
 - **Expuesto al navegador:** ✅ Sí (NEXT*PUBLIC*)
 - **⚠️ Importante:** Debe coincidir exactamente con el nombre usado en el backend
 
+#### `BFF_SHARED_SECRET`
+
+- **Descripción:** Secreto compartido con el backend. Cuando está definido, las rutas BFF (`/api/auth/*` y `/api/proxy/*`) envían `X-Client-IP` (tomado de `x-forwarded-for`/`x-real-ip`) y `X-BFF-Secret`, para que el backend limite login/refresh por la IP real del usuario y no por la IP de salida de Vercel
+- **Default:** sin definir (no se envía ningún header; el backend usa la IP de la conexión)
+- **Requerido:** ⚠️ Recomendado en producción
+- **Expuesto al navegador:** ❌ No (solo servidor; nunca con prefijo `NEXT_PUBLIC_`)
+- **⚠️ Importante:** Debe tener exactamente el mismo valor que `BFF_SHARED_SECRET` en el backend (Render). Generá uno largo y aleatorio, p. ej. `openssl rand -hex 32`
+- **⚠️ Fuera de Vercel:** la IP se toma del primer valor de `x-forwarded-for`. Vercel sobrescribe ese header; detrás de otro proxy (nginx, Docker) configuralo para que lo sobrescriba en vez de agregar, o un cliente podría elegir su IP de rate limit
+
 ### 🧪 Desarrollo y Testing
 
 #### `NEXT_PUBLIC_ENABLE_MOCK_API`

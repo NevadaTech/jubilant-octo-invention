@@ -41,6 +41,7 @@ vi.mock(
 
 import { useAuthStore } from "@/modules/authentication/presentation/store/auth.store";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
+import { AuthApiError } from "@/modules/authentication/infrastructure/errors/auth-api.error";
 
 const { getState, setState } = useAuthStore;
 
@@ -256,6 +257,35 @@ describe("useAuthStore", () => {
       expect(mockAuthRepository.refreshToken).toHaveBeenCalledWith();
       expect(getState().user).toBe(user);
       expect(getState().isAuthenticated).toBe(true);
+    });
+
+    it("Given: session about to expire When: the refresh is temporarily unavailable (503) Then: should keep the still-valid session", async () => {
+      const user = createTestUser();
+      mockTokenService.hasValidSession.mockReturnValue(true);
+      mockTokenService.isTokenAboutToExpire.mockReturnValue(true);
+      mockAuthRepository.refreshToken.mockRejectedValue(
+        new AuthApiError("Token refresh temporarily unavailable", "serverError", 503),
+      );
+      mockAuthRepository.getCurrentUser.mockResolvedValue(user);
+
+      await getState().hydrate();
+
+      expect(TokenService.clearSession).not.toHaveBeenCalled();
+      expect(getState().user).toBe(user);
+      expect(getState().isAuthenticated).toBe(true);
+    });
+
+    it("Given: session about to expire When: the refresh is rejected (401) Then: should clear the session", async () => {
+      mockTokenService.hasValidSession.mockReturnValue(true);
+      mockTokenService.isTokenAboutToExpire.mockReturnValue(true);
+      mockAuthRepository.refreshToken.mockRejectedValue(
+        new AuthApiError("Token refresh failed", "unauthorized", 401),
+      );
+
+      await getState().hydrate();
+
+      expect(TokenService.clearSession).toHaveBeenCalled();
+      expect(getState().isAuthenticated).toBe(false);
     });
 
     it("Given: valid session but getCurrentUser returns null When: hydrating Then: should clear session", async () => {

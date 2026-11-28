@@ -15,6 +15,7 @@ import { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
 import { UserMapper } from "@/modules/authentication/infrastructure/mappers/user.mapper";
 import { env } from "@/config/env";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
+import { refreshSession } from "@/modules/authentication/infrastructure/services/session-refresh";
 import {
   AuthApiError,
   getAuthErrorCode,
@@ -22,7 +23,12 @@ import {
 
 export class AuthApiAdapter implements AuthRepositoryPort {
   private readonly baseUrl = env.NEXT_PUBLIC_API_URL;
-  private readonly bffUrl = env.NEXT_PUBLIC_APP_URL;
+  /**
+   * BFF auth routes are same-origin and relative, so the HttpOnly cookies land
+   * on the host the user is on (previews, www vs apex) and CSP connect-src
+   * 'self' allows them.
+   */
+  private readonly bffUrl = "";
 
   async login(
     credentials: LoginCredentials,
@@ -111,41 +117,29 @@ export class AuthApiAdapter implements AuthRepositoryPort {
   }
 
   async refreshToken(): Promise<Tokens> {
-    const organizationSlug = TokenService.getOrganizationSlug();
+    // Shared with the HTTP client: one refresh per tab, serialized across tabs.
+    const outcome = await refreshSession();
 
-    // Call BFF refresh — it reads the HttpOnly refresh cookie
-    const response = await fetch(`${this.bffUrl}/api/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(organizationSlug && { "X-Organization-Slug": organizationSlug }),
-      },
-      credentials: "include",
-    });
-
-    if (!response.ok) {
+    if (outcome === "expired") {
       TokenService.clearSession();
-      throw new Error("Token refresh failed");
+      throw new AuthApiError("Token refresh failed", "unauthorized", 401);
     }
 
-    const result = await response.json();
-    const data = result.data;
+    if (outcome !== "refreshed") {
+      // Transient failure, or another tab already rotated the token: the
+      // cookies are still valid, so keep the session.
+      throw new AuthApiError(
+        "Token refresh temporarily unavailable",
+        "serverError",
+        503,
+      );
+    }
 
-    if (!data?.accessTokenExpiresAt) {
+    // The refreshed token is in the HttpOnly cookie; only the expiry is stored.
+    const expiresAt = TokenService.getTokenExpiry();
+    if (!expiresAt) {
       TokenService.clearSession();
       throw new Error("Invalid refresh response from server");
-    }
-
-    const expiresAt = new Date(data.accessTokenExpiresAt);
-    // The refreshed token is in the HttpOnly cookie; store only the expiry
-    TokenService.setExpiresAt(data.accessTokenExpiresAt);
-
-    // Update stored user with latest data (including orgSettings)
-    if (data.user) {
-      const currentUser = TokenService.getUser();
-      if (currentUser) {
-        TokenService.setUser({ ...currentUser, ...data.user });
-      }
     }
 
     return Tokens.create("httponly", "httponly", expiresAt);
