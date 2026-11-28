@@ -4,6 +4,7 @@ import {
   setAuthCookies,
   clearAuthCookies,
 } from "@/app/api/auth/cookies";
+import { rejectCrossOrigin } from "@/app/api/auth/request-guards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -22,6 +23,9 @@ function refreshUnavailable() {
 }
 
 export async function POST(request: NextRequest) {
+  const rejected = rejectCrossOrigin(request);
+  if (rejected) return rejected;
+
   try {
     const refreshToken = await getRefreshTokenFromCookie();
     if (!refreshToken) {

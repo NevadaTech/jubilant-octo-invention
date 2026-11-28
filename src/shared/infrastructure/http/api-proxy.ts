@@ -69,7 +69,11 @@ function buildTargetUrl(
 }
 
 /** CSRF guard: a mutating request must come from this app's own origin. */
-function isSameOrigin(request: Request): boolean {
+/**
+ * CSRF guard shared by the proxy and the BFF auth routes: the browser always
+ * sends Origin on cross-site POSTs, so a missing or foreign Origin is rejected.
+ */
+export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   return origin === new URL(request.url).origin;

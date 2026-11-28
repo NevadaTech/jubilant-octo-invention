@@ -17,6 +17,19 @@ vi.mock("@/app/api/auth/cookies", () => ({
 
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as refresh } from "@/app/api/auth/refresh/route";
+import { POST as logout } from "@/app/api/auth/logout/route";
+
+const APP_ORIGIN = "https://app.example.com";
+const sameOrigin = { origin: APP_ORIGIN };
+const jsonSameOrigin = {
+  origin: APP_ORIGIN,
+  "content-type": "application/json",
+};
+const validLogin = {
+  organizationSlug: "acme",
+  email: "a@b.c",
+  password: "secret",
+};
 
 const tokens = {
   accessToken: "access-jwt",
@@ -50,6 +63,7 @@ describe("BFF auth routes keep tokens out of the browser", () => {
     );
     const request = new NextRequest("https://app.example.com/api/auth/login", {
       method: "POST",
+      headers: jsonSameOrigin,
       body: JSON.stringify({
         organizationSlug: "acme",
         email: "a@b.c",
@@ -80,7 +94,7 @@ describe("BFF auth routes keep tokens out of the browser", () => {
     fetchMock.mockResolvedValue(backendOk({ ...tokens, user: { id: "u1" } }));
     const request = new NextRequest(
       "https://app.example.com/api/auth/refresh",
-      { method: "POST" },
+      { method: "POST", headers: sameOrigin },
     );
 
     const response = await refresh(request);
@@ -107,6 +121,7 @@ describe("BFF refresh keeps the session on transient backend failures", () => {
   function refreshRequest() {
     return new NextRequest("https://app.example.com/api/auth/refresh", {
       method: "POST",
+      headers: sameOrigin,
     });
   }
 
@@ -190,6 +205,148 @@ describe("BFF refresh keeps the session on transient backend failures", () => {
     const response = await refresh(refreshRequest());
 
     expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("BFF auth routes reject cross-site requests (CSRF)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const routes = [
+    ["login", login, "/api/auth/login"],
+    ["refresh", refresh, "/api/auth/refresh"],
+    ["logout", logout, "/api/auth/logout"],
+  ] as const;
+
+  const badOrigins: Array<[string, Record<string, string>]> = [
+    ["a missing Origin", { "content-type": "application/json" }],
+    [
+      "a foreign Origin",
+      { origin: "https://evil.example", "content-type": "application/json" },
+    ],
+    [
+      "a lookalike Origin",
+      {
+        origin: "https://app.example.com.evil.example",
+        "content-type": "application/json",
+      },
+    ],
+  ];
+
+  for (const [name, handler, path] of routes) {
+    for (const [label, headers] of badOrigins) {
+      it(`Given: ${label} When: calling ${name} Then: 403 without calling the backend or touching cookies`, async () => {
+        const request = new NextRequest(`${APP_ORIGIN}${path}`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(validLogin),
+        });
+
+        const response = await handler(request);
+        const body = await response.json();
+
+        expect(response.status).toBe(403);
+        expect(body).toEqual({
+          success: false,
+          message: "Cross-origin request rejected",
+        });
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mockSetAuthCookies).not.toHaveBeenCalled();
+        expect(mockClearAuthCookies).not.toHaveBeenCalled();
+      });
+    }
+  }
+
+  it("Given: a same-origin logout When: calling logout Then: cookies are cleared (unchanged)", async () => {
+    const request = new NextRequest(`${APP_ORIGIN}/api/auth/logout`, {
+      method: "POST",
+      headers: sameOrigin,
+    });
+
+    const response = await logout(request);
+
+    expect(response.status).toBe(200);
+    expect(mockClearAuthCookies).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["text/plain;charset=UTF-8"],
+    ["application/x-www-form-urlencoded"],
+    ["multipart/form-data; boundary=x"],
+  ])(
+    "Given: a same-origin login with Content-Type %s When: logging in Then: 415 without calling the backend",
+    async (contentType) => {
+      const request = new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+        method: "POST",
+        headers: { origin: APP_ORIGIN, "content-type": contentType },
+        body: JSON.stringify(validLogin),
+      });
+
+      const response = await login(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(415);
+      expect(body).toEqual({
+        success: false,
+        message: "Content-Type must be application/json",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["a missing organizationSlug", { email: "a@b.c", password: "secret" }],
+    ["an empty organizationSlug", { ...validLogin, organizationSlug: "" }],
+    [
+      "an organizationSlug with a line break",
+      { ...validLogin, organizationSlug: "acme\r\nX-Injected: 1" },
+    ],
+    ["an invalid email", { ...validLogin, email: "not-an-email" }],
+    ["an empty password", { ...validLogin, password: "" }],
+    ["a non-string password", { ...validLogin, password: 123 }],
+  ])(
+    "Given: %s When: logging in Then: 400 without calling the backend",
+    async (_label, payload) => {
+      const request = new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+        method: "POST",
+        headers: jsonSameOrigin,
+        body: JSON.stringify(payload),
+      });
+
+      const response = await login(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(body).toEqual({
+        success: false,
+        message: "Invalid login request",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
+  it("Given: a body that is not JSON When: logging in Then: 400 without calling the backend", async () => {
+    const request = new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+      method: "POST",
+      headers: jsonSameOrigin,
+      body: "{not json",
+    });
+
+    const response = await login(request);
+
+    expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
