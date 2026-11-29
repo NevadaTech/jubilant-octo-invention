@@ -49,6 +49,37 @@ describe("refreshSession", () => {
     expect(mockTokenService.setExpiresAt).toHaveBeenCalledWith("2030-01-01T00:00:00.000Z");
   });
 
+  it("Given: a stored user with orgId and a refresh user without it When: refreshing Then: the merged user keeps orgId and takes the new settings", async () => {
+    mockTokenService.getUser.mockReturnValue({
+      id: "user-1",
+      orgId: "org-1",
+      orgSettings: { multiCompanyEnabled: false },
+    });
+    fetchMock.mockResolvedValue(
+      bff(200, { data: { user: { orgSettings: { multiCompanyEnabled: true } } } }),
+    );
+
+    await expect(refreshSession()).resolves.toBe("refreshed");
+
+    expect(mockTokenService.setUser).toHaveBeenCalledWith({
+      id: "user-1",
+      orgId: "org-1",
+      orgSettings: { multiCompanyEnabled: true },
+    });
+  });
+
+  it("Given: a stored user without orgId (pre-deploy session) and a refresh user with it When: refreshing Then: the merged user gets orgId", async () => {
+    mockTokenService.getUser.mockReturnValue({ id: "user-1" });
+    fetchMock.mockResolvedValue(bff(200, { data: { user: { orgId: "org-1" } } }));
+
+    await expect(refreshSession()).resolves.toBe("refreshed");
+
+    expect(mockTokenService.setUser).toHaveBeenCalledWith({
+      id: "user-1",
+      orgId: "org-1",
+    });
+  });
+
   it.each([
     [409, "rotated"],
     [401, "expired"],

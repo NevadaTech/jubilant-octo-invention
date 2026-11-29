@@ -4,13 +4,25 @@ import {
   getAccessTokenFromCookie,
   clearAuthCookies,
 } from "@/app/api/auth/cookies";
+import { env } from "@/config/env";
 import { rejectCrossOrigin } from "@/app/api/auth/request-guards";
+import {
+  isUpstreamTimeout,
+  UPSTREAM_TIMEOUT_BODY,
+} from "@/shared/infrastructure/http/upstream-timeout";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+/** The cookies are cleared whatever the backend answers. */
+function loggedOut(body: object = { success: true }, status = 200) {
+  const response = NextResponse.json(body, { status });
+  clearAuthCookies(response.headers);
+  return response;
+}
 
 export async function POST(request: NextRequest) {
   const rejected = rejectCrossOrigin(request);
   if (rejected) return rejected;
+
+  const signal = AbortSignal.timeout(env.API_PROXY_TIMEOUT_MS);
 
   try {
     const accessToken = await getAccessTokenFromCookie();
@@ -27,19 +39,22 @@ export async function POST(request: NextRequest) {
         headers["X-Organization-Slug"] = organizationSlug;
       }
 
-      await fetch(`${API_URL}/auth/logout`, {
-        method: "POST",
-        headers,
-      }).catch(() => {
-        // Best effort — clear cookies regardless
-      });
+      try {
+        await fetch(`${env.NEXT_PUBLIC_API_URL}/auth/logout`, {
+          method: "POST",
+          headers,
+          signal,
+        });
+      } catch (error) {
+        // Best effort: the cookies are cleared regardless.
+        if (isUpstreamTimeout(error, signal)) {
+          return loggedOut(UPSTREAM_TIMEOUT_BODY, 504);
+        }
+      }
     }
 
-    await clearAuthCookies();
-
-    return NextResponse.json({ success: true });
+    return loggedOut();
   } catch {
-    await clearAuthCookies();
-    return NextResponse.json({ success: true });
+    return loggedOut();
   }
 }

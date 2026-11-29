@@ -203,9 +203,9 @@ interface PaginatedResult<T> {
 const apiClient = new AxiosHttpClient();
 ```
 
-**Proxy BFF de la API** (`src/app/api/proxy/[...path]/route.ts`, nucleo en `src/shared/infrastructure/http/api-proxy.ts`): `/api/proxy/<path>` lee la cookie HttpOnly `nevada_access_token` y reenvia la request a `${NEXT_PUBLIC_API_URL}/<path>` con `Authorization: Bearer <token>`. Solo reenvia headers permitidos (`Accept`, `Accept-Language`, `Content-Type`, `X-Organization-Slug`, `X-Organization-ID`, `X-User-ID`, `X-API-Version`) y devuelve el status, body, `Content-Type` y `Content-Disposition` del backend. Responde 403 a POST/PUT/PATCH/DELETE sin header `Origin` del mismo origen (CSRF), 400 a rutas inseguras, 401 si falta la cookie y 502 si el backend no responde. Los server components siguen usando `server-fetch.ts`, que lee la cookie directamente. Si la variable solo-servidor `BFF_SHARED_SECRET` esta definida, el proxy y las rutas BFF de auth envian ademas `X-Client-IP` (desde `x-forwarded-for`/`x-real-ip` de la plataforma) y `X-BFF-Secret`, para que el backend limite por la IP real del usuario y no por la IP de salida de Vercel; las copias de esos headers que mande el navegador nunca se reenvian.
+**Proxy BFF de la API** (`src/app/api/proxy/[...path]/route.ts`, nucleo en `src/shared/infrastructure/http/api-proxy.ts`): `/api/proxy/<path>` lee la cookie HttpOnly `nevada_access_token` y reenvia la request a `${NEXT_PUBLIC_API_URL}/<path>` (el valor validado `env.NEXT_PUBLIC_API_URL` de `src/config/env.ts`, que tambien usan las rutas BFF de auth y `server-fetch.ts`) con `Authorization: Bearer <token>`. Solo reenvia headers permitidos (`Accept`, `Accept-Language`, `Content-Type`, `X-Organization-Slug`, `X-Organization-ID`, `X-User-ID`, `X-API-Version`) y devuelve el status, body, `Content-Type` y `Content-Disposition` del backend; toda respuesta del proxy lleva `Cache-Control: private, no-store` (se ignora el valor del backend; la regla de cache inmutable de `vercel.json` excluye `/api/`). Responde 403 a POST/PUT/PATCH/DELETE sin header `Origin` del mismo origen (CSRF), 400 a rutas inseguras, 401 si falta la cookie y 502 si el backend no responde. Un redirect del backend (300/301/302/303/307/308) responde 502 `{ success: false, message: "Unexpected upstream redirect" }` y nunca reenvia el `Location`. La llamada al backend se aborta tras `API_PROXY_TIMEOUT_MS` (solo servidor, default 30000) o, para rutas `reports/...`, `API_PROXY_EXPORT_TIMEOUT_MS` (default 55000, por debajo del `maxDuration` de 60 s de la ruta), y responde 504 `{ success: false, message: "Upstream timeout" }`. Los server components siguen usando `server-fetch.ts`, que lee la cookie directamente. Si la variable solo-servidor `BFF_SHARED_SECRET` esta definida, el proxy y las rutas BFF de auth envian ademas `X-Client-IP` (desde `x-forwarded-for`/`x-real-ip` de la plataforma) y `X-BFF-Secret`, para que el backend limite por la IP real del usuario y no por la IP de salida de Vercel; las copias de esos headers que mande el navegador nunca se reenvian.
 
-**Rutas BFF de auth** (`src/app/api/auth/{login,refresh,logout}`, guards en `src/app/api/auth/request-guards.ts`): las tres responden 403 sin header `Origin` del mismo origen, sin llamar al backend ni tocar cookies. Login ademas responde 415 si el `Content-Type` no es `application/json` (bloquea el login CSRF por formulario) y 400 si el body no valida (slug de organizacion sin caracteres de control, formato de email, password no vacio). Refresh borra las cookies solo si el backend responde 401/403; rate limit, 5xx, errores de red y bodies que no son JSON responden 503 y conservan la sesion. Un 409 `refresh_token_rotated` del backend (otra pestaña ya roto el token dentro de la ventana de gracia) responde 409 y conserva las cookies. En el navegador todo refresh pasa por `refreshSession()` (`src/modules/authentication/infrastructure/services/session-refresh.ts`), usado por el cliente axios y por `hydrate`: los llamados concurrentes de una pestaña comparten una sola request y la Web Locks API (`nevada-auth-refresh`) serializa los refresh entre pestañas; un 409 reintenta la request original.
+**Rutas BFF de auth** (`src/app/api/auth/{login,refresh,logout}`, guards en `src/app/api/auth/request-guards.ts`): las tres responden 403 sin header `Origin` del mismo origen, sin llamar al backend ni tocar cookies. Login ademas responde 415 si el `Content-Type` no es `application/json` (bloquea el login CSRF por formulario) y 400 si el body no valida (slug de organizacion sin caracteres de control, formato de email, password no vacio). Login valida la respuesta exitosa del backend (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) antes de crear cookies; si no, responde 502 `{ success: false, message: "Invalid authentication response" }` sin cookies. Un error de login del backend se devuelve con su status pero solo con sus campos `success`, `message`, `error` y `statusCode`. Las tres rutas abortan la llamada al backend tras `API_PROXY_TIMEOUT_MS` y responden 504 `{ success: false, message: "Upstream timeout" }`: un timeout de refresh conserva las cookies (el navegador lo trata como transitorio, igual que el 503) y un timeout de logout las borra igual. Refresh borra las cookies (marcador de sesion incluido) solo si el backend responde 401/403 o la request no trae cookie de refresh (401 `No refresh token`); rate limit, 5xx, errores de red y bodies que no son JSON responden 503 y conservan la sesion. Un 409 `refresh_token_rotated` del backend (otra pestaña ya roto el token dentro de la ventana de gracia) responde 409 y conserva las cookies. En el navegador todo refresh pasa por `refreshSession()` (`src/modules/authentication/infrastructure/services/session-refresh.ts`), usado por el cliente axios y por `hydrate`: los llamados concurrentes de una pestaña comparten una sola request y la Web Locks API (`nevada-auth-refresh`) serializa los refresh entre pestañas; un 409 reintenta la request original.
 
 Las subidas de archivos (importaciones, imagenes de productos) se limitan a 4 MB en el frontend porque Vercel limita el body de las funciones a ~4.5 MB.
 
@@ -327,6 +327,8 @@ const createProduct = useMutation({
 5. isHydrated = true (desbloquea las rutas)
 ```
 
+Si la expiracion guardada vencio (o falta) pero hay un usuario guardado, `hydrate` llama al `refreshSession()` compartido en lugar de cerrar la sesion: `refreshed`/`rotated` mantienen al usuario autenticado, `expired` borra la sesion (deslogueado) y `unavailable` mantiene al usuario logueado para que el proximo 401 reintente el refresh. Sin usuario guardado queda deslogueado sin hacer refresh.
+
 ### Renovacion Automatica de Token (en 401)
 
 ```
@@ -366,7 +368,8 @@ class TokenService {
 
 Almacenamiento de tokens:
 
-- **Cookies HttpOnly**: access y refresh token, creadas por las rutas BFF; las leen del lado del servidor el proxy de la API, `server-fetch.ts` y el `proxy.ts` de Next.js
+- **Cookies HttpOnly**: access y refresh token, creadas por las rutas BFF. El access token (`nevada_access_token`, `path: "/"`) lo leen del lado del servidor el proxy de la API, `server-fetch.ts` y el `proxy.ts` de Next.js; el refresh token (`nevada_refresh_token`, `path: "/api/auth"`) solo se envia a las rutas BFF de auth. Al crearla o borrarla tambien se borra cualquier copia heredada con `path: "/"`
+- **Marcador de sesion** (`nevada_session=1`, HttpOnly, `Secure` en produccion, `SameSite=Lax`, `path: "/"`): no lleva ninguna credencial; solo le indica a `proxy.ts` que existe una sesion de refresh, ya que la cookie de refresh nunca se envia a las paginas. Vive lo mismo que el refresh token y se crea y borra junto con las cookies de auth (login, refresh exitoso, logout, refresh rechazado con 401/403 o enviado sin cookie de refresh); los fallos transitorios de refresh (503/504/409) no la tocan
 - **localStorage**: solo usuario, organizacion y expiracion del token -- nunca un token (se elimina la clave heredada `nevada_access_token`)
 
 ---
@@ -557,11 +560,14 @@ Next.js 16 renombro `middleware.ts` a `proxy.ts`:
 // src/proxy.ts
 export function proxy(request: NextRequest) {
   // 1. Manejo de i18n (next-intl)
-  // 2. Verificacion de token en cookies para rutas protegidas
+  // 2. Verificacion de sesion en cookies para rutas protegidas
   // 3. Redireccion a /login si no autenticado
   // 4. Redireccion a /dashboard si ya autenticado y va a /login
+  // 5. Redireccion a /change-password mientras nevada_must_change_pwd=1
 }
 ```
+
+Una request cuenta como autenticada si trae la cookie `nevada_access_token` **o** el marcador de sesion `nevada_session=1`. El marcador deja pasar a la pagina a un usuario cuyo access token vencio (con la sesion de refresh aun valida), donde `hydrate` o el proximo 401 renueva la sesion; sin ninguna de las dos cookies una ruta protegida redirige a `/<locale>/login?callbackUrl=<path>`. La misma regla decide la redireccion `/login` → `/dashboard`. El guard nunca lee la cookie de refresh ni valida el JWT: la autoridad es el 401 del backend que ve el proxy de la API.
 
 ### Estructura de Rutas
 

@@ -1,5 +1,5 @@
 import { User } from "@/modules/authentication/domain/entities/user";
-import { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
+import { Session } from "@/modules/authentication/domain/value-objects/session";
 import type {
   RequestPasswordResetDto,
   RequestPasswordResetResponseDto,
@@ -16,10 +16,13 @@ export interface LoginCredentials {
 }
 
 export interface AuthRepositoryPort {
-  login(credentials: LoginCredentials): Promise<{ user: User; tokens: Tokens }>;
+  login(
+    credentials: LoginCredentials,
+  ): Promise<{ user: User; session: Session }>;
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
-  refreshToken(refreshToken?: string): Promise<Tokens>;
+  /** Refreshes through the BFF; the refresh token never reaches the browser. */
+  refreshToken(): Promise<Session>;
   requestPasswordReset(
     data: RequestPasswordResetDto,
   ): Promise<RequestPasswordResetResponseDto>;

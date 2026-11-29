@@ -709,7 +709,7 @@ Gestion de empresas/lineas de negocio dentro de una organizacion (multi-company)
 
 ### Habilitacion
 
-Feature gated por `Organization.settings.multiCompanyEnabled`. Se activa desde la pagina de Settings (admin-only) con un toggle que llama a `PATCH /organizations/:id/settings/multi-company`.
+Feature gated por `Organization.settings.multiCompanyEnabled`. Se activa desde Settings → Organizacion: los usuarios con rol `ADMIN` o `SYSTEM_ADMIN` ven un switch; al cambiarlo se abre un dialogo de confirmacion que explica el efecto, y al confirmar se llama a `PATCH /organizations/:id/settings/multi-company` con body `{ multiCompanyEnabled: boolean }` (switch deshabilitado mientras la peticion esta en curso, toast de exito/error; ante un error el switch conserva su valor anterior). Al tener exito se actualizan `orgSettings.multiCompanyEnabled` del usuario almacenado y el auth store, por lo que `useOrgSettings()` y todos los gates de multi-company (selector de empresa, lista de Empresas) reaccionan sin volver a iniciar sesion. Los demas roles solo ven un badge de solo lectura habilitado/deshabilitado. El `:id` es el `orgId` que devuelven el login y el refresh en `data.user` (se guarda en el usuario almacenado); una sesion creada antes de que el backend enviara `orgId` lo recibe en su proximo refresh del token.
 
 ### Estructura
 

@@ -12,6 +12,10 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => mockCookieStore),
 }));
 
+vi.mock("@/config/env", () => ({
+  env: { NEXT_PUBLIC_API_URL: "https://api.validated.example" },
+}));
+
 // ── Env stub for API_URL ───────────────────────────────────────────────────
 
 const ORIGINAL_API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -135,23 +139,21 @@ describe("serverFetch", () => {
     expect(url.searchParams.has("skipNull")).toBe(false);
   });
 
-  it("Given: custom NEXT_PUBLIC_API_URL When: called Then: should use it as base URL", async () => {
-    process.env.NEXT_PUBLIC_API_URL = "https://api.example.com";
+  it("Given: a raw NEXT_PUBLIC_API_URL that differs from the validated env When: called Then: the validated env.NEXT_PUBLIC_API_URL is the base URL (NEV-164)", async () => {
+    process.env.NEXT_PUBLIC_API_URL = "https://raw-process-env.example";
     mockCookieStore.get.mockReturnValue(undefined);
     fetchSpy.mockResolvedValue(
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    // Re-import so env change takes effect
     vi.resetModules();
     const mod = await import("@/shared/infrastructure/http/server-fetch");
 
-    await mod.serverFetch("/ping");
+    await mod.serverFetch("/ping", { params: { a: 1 } });
 
-    const url = String(fetchSpy.mock.calls[0][0]);
-    // cannot guarantee the module re-evaluated with the new env because next/headers
-    // was already mocked at module load. Just verify the URL is absolute.
-    expect(url).toMatch(/^https?:\/\//);
+    expect(String(fetchSpy.mock.calls[0][0])).toBe(
+      "https://api.validated.example/ping?a=1",
+    );
   });
 
   it("Given: non-OK response When: called Then: should throw with status and statusText", async () => {

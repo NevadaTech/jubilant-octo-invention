@@ -2613,7 +2613,15 @@
       "title": "Multi-Empresa / Líneas de Negocio",
       "description": "Habilita esta funcionalidad para gestionar múltiples empresas o líneas de negocio dentro de tu organización. Cada producto puede asignarse a una empresa, y podrás filtrar inventario, ventas y reportes por empresa.",
       "enabled": "Multi-empresa está habilitado",
-      "disabled": "Multi-empresa está deshabilitado"
+      "disabled": "Multi-empresa está deshabilitado",
+      "switchLabel": "Habilitar multi-empresa",
+      "confirmEnableTitle": "¿Habilitar multi-empresa?",
+      "confirmEnableDescription": "Tu organización podrá crear empresas o líneas de negocio y filtrar productos, ventas, inventario y reportes por empresa. El selector de empresa aparecerá para todos los usuarios.",
+      "confirmDisableTitle": "¿Deshabilitar multi-empresa?",
+      "confirmDisableDescription": "La gestión de empresas, el selector de empresa y los filtros por empresa se ocultarán para todos los usuarios. Las empresas existentes y sus asignaciones se conservan.",
+      "confirm": "Confirmar",
+      "enabledToast": "Multi-empresa habilitado",
+      "disabledToast": "Multi-empresa deshabilitado"
     },
     "integrations": {
       "title": "Integraciones",

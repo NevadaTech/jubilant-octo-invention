@@ -8,7 +8,12 @@
  * backend.
  */
 
+import { env } from "@/config/env";
 import { bffTrustHeaders } from "@/shared/infrastructure/http/bff-trust-headers";
+import {
+  isUpstreamTimeout,
+  UPSTREAM_TIMEOUT_BODY,
+} from "@/shared/infrastructure/http/upstream-timeout";
 
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
@@ -23,11 +28,22 @@ const FORWARDED_REQUEST_HEADERS = [
 const RETURNED_RESPONSE_HEADERS = [
   "content-type",
   "content-disposition",
-  "cache-control",
 ] as const;
+
+/**
+ * Proxied responses carry per-user data: never let a browser or shared cache
+ * store them, whatever the backend says.
+ */
+const PROXY_CACHE_CONTROL = "private, no-store";
+
+/** Redirect statuses; 304 Not Modified is not a redirect and passes through. */
+const REDIRECT_STATUSES = new Set([300, 301, 302, 303, 307, 308]);
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
+
+/** Proxy paths under this first segment are report exports (longer timeout). */
+const EXPORT_ROOT_SEGMENT = "reports";
 
 export interface ProxyDeps {
   /** Backend base URL, e.g. `https://api.example.com`. */
@@ -36,11 +52,18 @@ export interface ProxyDeps {
   accessToken: string | null;
   /** Server-only BFF_SHARED_SECRET; when set, the client IP is forwarded. */
   bffSecret?: string;
+  /** Upstream timeout in ms (default `env.API_PROXY_TIMEOUT_MS`). */
+  timeoutMs?: number;
+  /** Timeout for `reports/...` paths (default `env.API_PROXY_EXPORT_TIMEOUT_MS`). */
+  exportTimeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
 function jsonError(status: number, message: string): Response {
-  return Response.json({ success: false, message }, { status });
+  return Response.json(
+    { success: false, message },
+    { status, headers: { "cache-control": PROXY_CACHE_CONTROL } },
+  );
 }
 
 function isSafeSegment(segment: string): boolean {
@@ -120,6 +143,12 @@ export async function proxyToBackend(
     ? undefined
     : await request.arrayBuffer();
 
+  const timeoutMs =
+    path[0] === EXPORT_ROOT_SEGMENT
+      ? (deps.exportTimeoutMs ?? env.API_PROXY_EXPORT_TIMEOUT_MS)
+      : (deps.timeoutMs ?? env.API_PROXY_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(timeoutMs);
+
   const fetchImpl = deps.fetchImpl ?? fetch;
   let upstream: Response;
   try {
@@ -129,9 +158,22 @@ export async function proxyToBackend(
       body,
       cache: "no-store",
       redirect: "manual",
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (isUpstreamTimeout(error, signal)) {
+      return jsonError(504, UPSTREAM_TIMEOUT_BODY.message);
+    }
     return jsonError(502, "Backend unavailable");
+  }
+
+  // Never forward a backend redirect (or its Location) to the browser.
+  if (
+    upstream.type === "opaqueredirect" ||
+    REDIRECT_STATUSES.has(upstream.status)
+  ) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return jsonError(502, "Unexpected upstream redirect");
   }
 
   const responseHeaders = new Headers();
@@ -139,6 +181,7 @@ export async function proxyToBackend(
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
   }
+  responseHeaders.set("cache-control", PROXY_CACHE_CONTROL);
 
   return new Response(upstream.body, {
     status: upstream.status,

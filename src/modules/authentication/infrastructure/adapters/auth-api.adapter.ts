@@ -11,7 +11,7 @@ import type {
   ResetPasswordResponseDto,
 } from "@/modules/authentication/application/dto/password-reset.dto";
 import type { User } from "@/modules/authentication/domain/entities/user";
-import { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
+import { Session } from "@/modules/authentication/domain/value-objects/session";
 import { UserMapper } from "@/modules/authentication/infrastructure/mappers/user.mapper";
 import { env } from "@/config/env";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
@@ -32,7 +32,7 @@ export class AuthApiAdapter implements AuthRepositoryPort {
 
   async login(
     credentials: LoginCredentials,
-  ): Promise<{ user: User; tokens: Tokens }> {
+  ): Promise<{ user: User; session: Session }> {
     const { organizationSlug, email, password } = credentials;
 
     // Call BFF route — tokens are stored in HttpOnly cookies server-side
@@ -71,18 +71,17 @@ export class AuthApiAdapter implements AuthRepositoryPort {
       );
     }
 
-    const expiresAt = new Date(data.accessTokenExpiresAt);
     // Both tokens live in HttpOnly cookies; only the expiry reaches the browser
-    const tokens = Tokens.create("httponly", "httponly", expiresAt);
+    const session = Session.create(new Date(data.accessTokenExpiresAt));
 
-    // Store user, organization data and expiry (never the token)
+    // Store user (incl. its orgId), organization data and expiry (never the token)
     TokenService.setUser(data.user);
     TokenService.setOrganizationSlug(organizationSlug);
     TokenService.setExpiresAt(data.accessTokenExpiresAt);
 
     return {
       user: UserMapper.toDomain(data.user),
-      tokens,
+      session,
     };
   }
 
@@ -116,7 +115,7 @@ export class AuthApiAdapter implements AuthRepositoryPort {
     return UserMapper.toDomain(storedUser);
   }
 
-  async refreshToken(): Promise<Tokens> {
+  async refreshToken(): Promise<Session> {
     // Shared with the HTTP client: one refresh per tab, serialized across tabs.
     const outcome = await refreshSession();
 
@@ -142,7 +141,7 @@ export class AuthApiAdapter implements AuthRepositoryPort {
       throw new Error("Invalid refresh response from server");
     }
 
-    return Tokens.create("httponly", "httponly", expiresAt);
+    return Session.create(expiresAt);
   }
 
   async requestPasswordReset(

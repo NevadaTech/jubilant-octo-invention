@@ -5,6 +5,8 @@ import type { LoginCredentials } from "@/modules/authentication/domain/ports/aut
 import { getContainer } from "@/config/di/container";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
 import { AuthApiError } from "@/modules/authentication/infrastructure/errors/auth-api.error";
+import { refreshSession } from "@/modules/authentication/infrastructure/services/session-refresh";
+import { UserMapper } from "@/modules/authentication/infrastructure/mappers/user.mapper";
 
 interface AuthState {
   user: User | null;
@@ -17,7 +19,7 @@ interface AuthState {
 interface AuthActions {
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
-  forceLogout: () => void;
+  forceLogout: () => Promise<void>;
   hydrate: () => Promise<void>;
   setHydrated: (hydrated: boolean) => void;
   clearError: () => void;
@@ -79,8 +81,14 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      forceLogout: () => {
-        // Immediate cleanup without backend call (session already expired)
+      forceLogout: async () => {
+        // Start the BFF logout first: it reads the org slug before the local
+        // session is cleared, and it clears the access, refresh and
+        // nevada_session cookies. Without it the session marker lets the
+        // route guard send the user back to the dashboard (NEV-165).
+        const serverLogout = authRepository.logout().catch(() => undefined);
+
+        // Local state is cleared at once, without waiting for the network
         TokenService.clearSession();
         set({
           user: null,
@@ -88,13 +96,48 @@ export const useAuthStore = create<AuthStore>()(
           isLoading: false,
           error: null,
         });
+
+        await serverLogout;
       },
 
       hydrate: async () => {
         const hasSession = TokenService.hasValidSession();
 
         if (!hasSession) {
-          set({ isHydrated: true, isAuthenticated: false, user: null });
+          if (!TokenService.getUser()) {
+            set({ isHydrated: true, isAuthenticated: false, user: null });
+            return;
+          }
+
+          // The access token expired but the refresh session may still be
+          // valid (the route guard let us in on the session marker): refresh
+          // through the shared single-flight path instead of logging out.
+          set({ isLoading: true });
+          const outcome = await refreshSession();
+          // Re-read: a successful refresh merges the latest user data.
+          const storedUser =
+            outcome === "expired" ? null : TokenService.getUser();
+
+          if (!storedUser) {
+            TokenService.clearSession();
+            set({
+              user: null,
+              isAuthenticated: false,
+              isLoading: false,
+              isHydrated: true,
+            });
+            return;
+          }
+
+          // refreshed / rotated: the cookies hold a valid session.
+          // unavailable: transient failure; keep the user, the next 401
+          // refreshes again.
+          set({
+            user: UserMapper.toDomain(storedUser),
+            isAuthenticated: true,
+            isLoading: false,
+            isHydrated: true,
+          });
           return;
         }
 

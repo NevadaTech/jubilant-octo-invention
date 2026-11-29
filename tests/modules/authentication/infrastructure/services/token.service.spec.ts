@@ -238,6 +238,15 @@ describe("TokenService", () => {
       expect(result).toEqual(sampleUser);
     });
 
+    it("Given: a user from the login response with orgId When: round-tripping Then: should keep orgId", () => {
+      TokenService.setUser({ ...sampleUser, orgId: "org-1" });
+
+      const result = TokenService.getUser();
+
+      expect(result).toEqual({ ...sampleUser, orgId: "org-1" });
+      expect(result!.orgId).toBe("org-1");
+    });
+
     it("Given: no user stored When: calling getUser Then: should return null", () => {
       const result = TokenService.getUser();
       expect(result).toBeNull();

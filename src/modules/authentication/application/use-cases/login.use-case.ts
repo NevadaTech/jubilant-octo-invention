@@ -4,11 +4,11 @@ import type {
   LoginCredentials,
 } from "@/modules/authentication/domain/ports/auth-repository.port";
 import type { User } from "@/modules/authentication/domain/entities/user";
-import type { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
+import type { Session } from "@/modules/authentication/domain/value-objects/session";
 
 export interface LoginResult {
   user: User;
-  tokens: Tokens;
+  session: Session;
 }
 
 export class LoginUseCase implements UseCase<LoginCredentials, LoginResult> {

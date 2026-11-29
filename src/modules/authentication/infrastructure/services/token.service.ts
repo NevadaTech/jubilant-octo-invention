@@ -25,6 +25,8 @@ export interface StoredUser {
     multiCompanyEnabled?: boolean;
     [key: string]: unknown;
   };
+  /** From the login response; absent for sessions created before it was sent. */
+  orgId?: string;
 }
 
 const storedUserSchema = z.object({
@@ -42,6 +44,7 @@ const storedUserSchema = z.object({
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
   orgSettings: z.record(z.string(), z.unknown()).optional(),
+  orgId: z.string().optional(),
 });
 
 function isClient(): boolean {

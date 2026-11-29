@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
+import { SESSION_MARKER_COOKIE } from "./app/api/auth/session-marker";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -21,10 +22,17 @@ function isPublicRoute(pathname: string): boolean {
   return publicRoutes.some((route) => pathWithoutLocale.startsWith(route));
 }
 
-function getTokenFromCookies(request: NextRequest): string | null {
-  // Check for HttpOnly auth cookie (set by BFF API routes)
-  const tokenCookie = request.cookies.get("nevada_access_token");
-  return tokenCookie?.value || null;
+/**
+ * A session exists when the access cookie is present, or when only the
+ * session marker is (the access cookie expired but the refresh session is
+ * still valid: the client refreshes on hydrate or on the next 401). Both are
+ * HttpOnly cookies set by the BFF auth routes; the refresh cookie itself
+ * lives on /api/auth and is never seen here.
+ */
+function hasSessionCookie(request: NextRequest): boolean {
+  const accessToken = request.cookies.get("nevada_access_token")?.value;
+  if (accessToken) return true;
+  return request.cookies.get(SESSION_MARKER_COOKIE)?.value === "1";
 }
 
 export function proxy(request: NextRequest) {
@@ -36,8 +44,7 @@ export function proxy(request: NextRequest) {
   // Check if this is a public route
   if (isPublicRoute(pathname)) {
     // If user is authenticated and trying to access login, redirect to dashboard
-    const token = getTokenFromCookies(request);
-    if (token && pathname.includes("/login")) {
+    if (hasSessionCookie(request) && pathname.includes("/login")) {
       const locale = pathname.match(/^\/(en|es)/)?.[1] || routing.defaultLocale;
       const dashboardUrl = new URL(`/${locale}/dashboard`, request.url);
       return NextResponse.redirect(dashboardUrl);
@@ -46,9 +53,7 @@ export function proxy(request: NextRequest) {
   }
 
   // For protected routes, check authentication
-  const token = getTokenFromCookies(request);
-
-  if (!token) {
+  if (!hasSessionCookie(request)) {
     // Redirect to login if not authenticated
     const locale = pathname.match(/^\/(en|es)/)?.[1] || routing.defaultLocale;
     const loginUrl = new URL(`/${locale}/login`, request.url);

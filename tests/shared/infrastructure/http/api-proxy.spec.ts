@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { proxyToBackend } from "@/shared/infrastructure/http/api-proxy";
 
 const API_URL = "https://api.example.com";
@@ -327,4 +327,226 @@ describe("proxyToBackend client IP forwarding", () => {
     expect(headers.get("x-client-ip")).toBeNull();
     expect(headers.get("x-bff-secret")).toBeNull();
   });
+});
+
+/** A backend that never answers until the request signal aborts. */
+function hangingBackend() {
+  return vi.fn(
+    (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () =>
+          reject(init.signal?.reason),
+        );
+      }),
+  );
+}
+
+describe("proxyToBackend upstream timeout (NEV-158)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("Given: a backend slower than the timeout When: proxied Then: 504 Upstream timeout with no-store", async () => {
+    const fetchImpl = hangingBackend();
+    const request = new Request(`${APP}/api/proxy/sales`);
+
+    const response = await proxyToBackend(request, ["sales"], {
+      apiUrl: API_URL,
+      accessToken: "cookie-token",
+      timeoutMs: 20,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "Upstream timeout",
+    });
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("Given: a slow report export When: proxied Then: the export timeout applies, not the default one", async () => {
+    const fetchImpl = hangingBackend();
+    const request = new Request(`${APP}/api/proxy/reports/stock/export`);
+    const started = Date.now();
+
+    const response = await proxyToBackend(
+      request,
+      ["reports", "stock", "export"],
+      {
+        apiUrl: API_URL,
+        accessToken: "cookie-token",
+        timeoutMs: 5,
+        exportTimeoutMs: 80,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      },
+    );
+
+    expect(response.status).toBe(504);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(70);
+  });
+
+  it.each([
+    [["sales"], 30000],
+    [["inventory", "reports"], 30000],
+    [["reports", "stock", "export"], 55000],
+    [["reports"], 55000],
+  ])(
+    "Given: no explicit timeouts and path %j When: proxied Then: the env default %i ms is used",
+    async (path, expected) => {
+      const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+      const fetchImpl = vi.fn().mockResolvedValue(backendJson({ ok: true }));
+      const request = new Request(`${APP}/api/proxy/${path.join("/")}`);
+
+      await proxyToBackend(request, path, {
+        apiUrl: API_URL,
+        accessToken: "cookie-token",
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+
+      expect(timeoutSpy).toHaveBeenCalledWith(expected);
+      const init = fetchImpl.mock.calls[0][1] as RequestInit;
+      expect(init.signal).toBe(timeoutSpy.mock.results[0].value);
+    },
+  );
+
+  it("Given: the backend is unreachable (not a timeout) When: proxied Then: still 502 Backend unavailable", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    const request = new Request(`${APP}/api/proxy/sales`);
+
+    const response = await proxyToBackend(request, ["sales"], {
+      apiUrl: API_URL,
+      accessToken: "cookie-token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "Backend unavailable",
+    });
+  });
+});
+
+describe("proxyToBackend upstream redirects (NEV-166)", () => {
+  it.each([300, 301, 302, 303, 307, 308])(
+    "Given: the backend answers %i with a Location When: proxied Then: 502 Unexpected upstream redirect without Location",
+    async (status) => {
+      const fetchImpl = vi.fn().mockResolvedValue(
+        new Response(null, {
+          status,
+          headers: { location: "https://evil.example.com/steal" },
+        }),
+      );
+      const request = new Request(`${APP}/api/proxy/sales`);
+
+      const response = await proxyToBackend(request, ["sales"], {
+        apiUrl: API_URL,
+        accessToken: "cookie-token",
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({
+        success: false,
+        message: "Unexpected upstream redirect",
+      });
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      const init = fetchImpl.mock.calls[0][1] as RequestInit;
+      expect(init.redirect).toBe("manual");
+    },
+  );
+});
+
+describe("proxyToBackend Cache-Control (NEV-173)", () => {
+  it("Given: the backend sends a public cache header When: proxied Then: the response is private, no-store", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response("{}", {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=31536000, immutable",
+        },
+      }),
+    );
+    const request = new Request(`${APP}/api/proxy/products`);
+
+    const response = await proxyToBackend(request, ["products"], {
+      apiUrl: API_URL,
+      accessToken: "cookie-token",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("Given: a binary report download without cache header When: proxied Then: private, no-store is added", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array([1, 2]), {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+      }),
+    );
+    const request = new Request(`${APP}/api/proxy/reports/sales/export`);
+
+    const response = await proxyToBackend(
+      request,
+      ["reports", "sales", "export"],
+      {
+        apiUrl: API_URL,
+        accessToken: "cookie-token",
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      },
+    );
+
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
+      new Uint8Array([1, 2]),
+    );
+  });
+
+  it.each([
+    [
+      "401 without cookie",
+      new Request(`${APP}/api/proxy/users/me`),
+      ["users", "me"],
+      null,
+      401,
+    ],
+    [
+      "403 cross-origin",
+      new Request(`${APP}/api/proxy/sales`, {
+        method: "POST",
+        headers: { Origin: "https://evil.example.com" },
+      }),
+      ["sales"],
+      "cookie-token",
+      403,
+    ],
+    [
+      "400 unsafe path",
+      new Request(`${APP}/api/proxy/x`),
+      [".."],
+      "cookie-token",
+      400,
+    ],
+  ])(
+    "Given: a proxy-generated %s When: answered Then: it is private, no-store too",
+    async (_label, request, path, accessToken, status) => {
+      const fetchImpl = vi.fn();
+
+      const response = await proxyToBackend(request, path as string[], {
+        apiUrl: API_URL,
+        accessToken: accessToken as string | null,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+
+      expect(response.status).toBe(status);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(fetchImpl).not.toHaveBeenCalled();
+    },
+  );
 });

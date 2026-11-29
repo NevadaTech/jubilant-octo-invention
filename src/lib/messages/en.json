@@ -2613,7 +2613,15 @@
       "title": "Multi-Company / Business Lines",
       "description": "Enable this feature to manage multiple companies or business lines within your organization. Each product can be assigned to a company, and you can filter inventory, sales, and reports by company.",
       "enabled": "Multi-company is enabled",
-      "disabled": "Multi-company is disabled"
+      "disabled": "Multi-company is disabled",
+      "switchLabel": "Enable multi-company",
+      "confirmEnableTitle": "Enable multi-company?",
+      "confirmEnableDescription": "Your organization will be able to create companies or business lines and filter products, sales, inventory and reports by company. The company selector will appear for every user.",
+      "confirmDisableTitle": "Disable multi-company?",
+      "confirmDisableDescription": "Company management, the company selector and company filters will be hidden for every user. Existing companies and their assignments are kept.",
+      "confirm": "Confirm",
+      "enabledToast": "Multi-company enabled",
+      "disabledToast": "Multi-company disabled"
     },
     "integrations": {
       "title": "Integrations",
