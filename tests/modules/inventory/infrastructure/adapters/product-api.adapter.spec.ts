@@ -234,6 +234,23 @@ describe("ProductApiAdapter", () => {
   });
 
   describe("update", () => {
+    it('Given: an empty companyId When: update is called Then: should send companyId "" so the backend unassigns it', async () => {
+      vi.mocked(apiClient.put).mockResolvedValue({
+        data: { data: mockProductRaw },
+        status: 200,
+        headers: {},
+      });
+
+      await adapter.update("prod-001", { companyId: "" });
+
+      expect(apiClient.put).toHaveBeenCalledWith(
+        "/inventory/products/prod-001",
+        {
+          companyId: "",
+        },
+      );
+    });
+
     it("Given: valid update data with name and status change When: update is called Then: should PUT with transformed API DTO", async () => {
       vi.mocked(apiClient.put).mockResolvedValue({
         data: { data: { ...mockProductRaw, name: "Updated Widget" } },

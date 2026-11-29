@@ -259,28 +259,55 @@ interface SelectContentProps extends HTMLAttributes<HTMLDivElement> {
   position?: "popper" | "item-aligned";
 }
 
+/** Upper bound of the panel height (Tailwind `max-h-96`). */
+const MAX_CONTENT_HEIGHT = 384;
+
+interface ContentPosition {
+  top: number;
+  left: number;
+  width: number;
+  /** Height the panel may use without leaving the viewport. */
+  maxHeight: number;
+}
+
+/**
+ * Natural (unclamped) height of the panel: the scrollable list's full content
+ * height plus the panel border. Falls back to an estimate before it renders.
+ */
+function measureContentHeight(contentEl: HTMLDivElement | null): number {
+  const list = contentEl?.firstElementChild as HTMLElement | null;
+  const natural = list?.scrollHeight
+    ? list.scrollHeight + 2
+    : contentEl?.offsetHeight;
+  return natural || 200;
+}
+
 function computePosition(
   triggerRect: DOMRect,
   contentEl: HTMLDivElement | null,
-): { top: number; left: number; width: number } {
+): ContentPosition {
   const gap = 4;
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
   const width = Math.max(triggerRect.width, 128);
 
-  // Measure content height (fallback to 200 if not yet rendered)
-  const contentH = contentEl?.offsetHeight || 200;
+  const contentH = measureContentHeight(contentEl);
 
-  // Vertical: prefer below, flip above if not enough space
-  // All coordinates are viewport-relative because the portal uses position:fixed
-  const spaceBelow = viewportH - triggerRect.bottom - gap;
-  const spaceAbove = triggerRect.top - gap;
-  let top: number;
-  if (spaceBelow >= contentH || spaceBelow >= spaceAbove) {
-    top = triggerRect.bottom + gap;
-  } else {
-    top = triggerRect.top - contentH - gap;
-  }
+  // Vertical: prefer below, flip above if not enough space. All coordinates
+  // are viewport-relative because the portal uses position:fixed, so the panel
+  // must never be taller than the space on its side: the page cannot be
+  // scrolled to reveal a fixed element's hidden end.
+  const spaceBelow = Math.max(viewportH - triggerRect.bottom - gap * 2, 0);
+  const spaceAbove = Math.max(triggerRect.top - gap * 2, 0);
+  const openBelow = spaceBelow >= contentH || spaceBelow >= spaceAbove;
+  const maxHeight = Math.min(
+    MAX_CONTENT_HEIGHT,
+    openBelow ? spaceBelow : spaceAbove,
+  );
+  const renderedH = Math.min(contentH, maxHeight);
+  const top = openBelow
+    ? triggerRect.bottom + gap
+    : triggerRect.top - renderedH - gap;
 
   // Horizontal: prefer left-aligned, shift left if overflows right
   let left = triggerRect.left;
@@ -292,14 +319,19 @@ function computePosition(
     left = gap;
   }
 
-  return { top, left, width };
+  return { top, left, width, maxHeight };
 }
 
 const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(
   ({ className, children, position = "popper", ...props }, ref) => {
     const { open, onOpenChange, triggerRef } = useSelectContext();
     const [mounted, setMounted] = useState(false);
-    const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+    const [coords, setCoords] = useState<ContentPosition>({
+      top: 0,
+      left: 0,
+      width: 0,
+      maxHeight: MAX_CONTENT_HEIGHT,
+    });
     const contentRef = useRef<HTMLDivElement>(null);
 
     const combinedRef = useCallback(
@@ -332,6 +364,26 @@ const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(
       }
     }, [open, triggerRef]);
 
+    // Keep the panel inside the viewport while it is open: the trigger moves
+    // on scroll (any scrollable ancestor, hence capture) and the available
+    // space changes on resize.
+    useEffect(() => {
+      if (!open) return;
+
+      const reposition = () => {
+        if (!triggerRef.current) return;
+        const rect = triggerRef.current.getBoundingClientRect();
+        setCoords(computePosition(rect, contentRef.current));
+      };
+
+      window.addEventListener("resize", reposition);
+      window.addEventListener("scroll", reposition, true);
+      return () => {
+        window.removeEventListener("resize", reposition);
+        window.removeEventListener("scroll", reposition, true);
+      };
+    }, [open, triggerRef]);
+
     useEffect(() => {
       if (!open) return;
 
@@ -362,20 +414,25 @@ const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(
     return createPortal(
       <div
         ref={combinedRef}
+        role="listbox"
         className={cn(
           "fixed z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           position === "popper" &&
             "data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
-        style={{
-          top: coords.top,
-          left: coords.left,
-          width: coords.width,
-        }}
+        style={
+          {
+            top: coords.top,
+            left: coords.left,
+            width: coords.width,
+            maxHeight: coords.maxHeight,
+            "--select-content-available-height": `${coords.maxHeight}px`,
+          } as React.CSSProperties
+        }
         {...props}
       >
-        <div className="p-1 overflow-y-auto max-h-[var(--select-content-available-height,theme(maxHeight.96))]">
+        <div className="p-1 overflow-y-auto max-h-[calc(var(--select-content-available-height,24rem)-2px)]">
           {children}
         </div>
       </div>,

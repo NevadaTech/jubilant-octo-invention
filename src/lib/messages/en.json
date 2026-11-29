@@ -238,6 +238,8 @@
         "unitOfMeasure": "Unit of Measure",
         "unitOfMeasurePlaceholder": "e.g., unit, kg, liter",
         "cost": "Cost",
+        "averageCost": "Avg. cost",
+        "stockValue": "Stock value",
         "price": "Price",
         "minStock": "Minimum Stock",
         "maxStock": "Maximum Stock",
@@ -595,6 +597,8 @@
         "label": "Select category",
         "all": "All Categories",
         "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No categories found",
         "none": "No categories selected",
         "add": "Add category"
       },
@@ -656,6 +660,7 @@
         "filter": "Filter",
         "post": "Post",
         "void": "Void",
+        "duplicateAsDraft": "Duplicate as draft",
         "edit": "Edit",
         "delete": "Delete",
         "view": "View Details",
@@ -706,7 +711,10 @@
         "updated": "Movement updated successfully",
         "deleted": "Movement deleted successfully",
         "posted": "Movement posted successfully",
-        "voided": "Movement voided successfully"
+        "voided": "Movement voided successfully",
+        "duplicated": "Draft created from the voided movement",
+        "duplicatedNote": "Duplicated from voided movement {reference}",
+        "duplicateOnlyVoid": "Only a voided movement can be duplicated"
       },
       "toast": {
         "error": "An error occurred. Please try again."
@@ -917,7 +925,9 @@
         "label": "Select company",
         "placeholder": "Select a company",
         "all": "All Companies",
-        "loading": "Loading..."
+        "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No companies found"
       },
       "requiredCompany": {
         "title": "Select a company to continue",
@@ -985,7 +995,9 @@
         "label": "Select brand",
         "placeholder": "Select a brand",
         "all": "All Brands",
-        "loading": "Loading..."
+        "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No brands found"
       },
       "messages": {
         "created": "Brand created successfully",

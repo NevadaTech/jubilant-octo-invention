@@ -238,6 +238,8 @@
         "unitOfMeasure": "Unidad de Medida",
         "unitOfMeasurePlaceholder": "ej: unidad, kg, litro",
         "cost": "Costo",
+        "averageCost": "Costo prom.",
+        "stockValue": "Valor stock",
         "price": "Precio",
         "minStock": "Stock Mínimo",
         "maxStock": "Stock Máximo",
@@ -595,6 +597,8 @@
         "label": "Seleccionar categoría",
         "all": "Todas las Categorías",
         "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron categorías",
         "none": "Sin categorías seleccionadas",
         "add": "Agregar categoría"
       },
@@ -656,6 +660,7 @@
         "filter": "Filtrar",
         "post": "Confirmar",
         "void": "Anular",
+        "duplicateAsDraft": "Duplicar como borrador",
         "edit": "Editar",
         "delete": "Eliminar",
         "view": "Ver Detalles",
@@ -706,7 +711,10 @@
         "updated": "Movimiento actualizado exitosamente",
         "deleted": "Movimiento eliminado exitosamente",
         "posted": "Movimiento confirmado exitosamente",
-        "voided": "Movimiento anulado exitosamente"
+        "voided": "Movimiento anulado exitosamente",
+        "duplicated": "Borrador creado a partir del movimiento anulado",
+        "duplicatedNote": "Duplicado del movimiento anulado {reference}",
+        "duplicateOnlyVoid": "Solo se puede duplicar un movimiento anulado"
       },
       "toast": {
         "error": "Ocurrió un error. Inténtalo de nuevo."
@@ -917,7 +925,9 @@
         "label": "Seleccionar empresa",
         "placeholder": "Selecciona una empresa",
         "all": "Todas las Empresas",
-        "loading": "Cargando..."
+        "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron empresas"
       },
       "requiredCompany": {
         "title": "Selecciona una empresa para continuar",
@@ -985,7 +995,9 @@
         "label": "Seleccionar marca",
         "placeholder": "Selecciona una marca",
         "all": "Todas las Marcas",
-        "loading": "Cargando..."
+        "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron marcas"
       },
       "messages": {
         "created": "Marca creada exitosamente",

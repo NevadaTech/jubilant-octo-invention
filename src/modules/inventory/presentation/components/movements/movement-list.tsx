@@ -12,6 +12,7 @@ import {
   Pencil,
   Trash2,
   Eye,
+  Copy,
   Loader2,
 } from "lucide-react";
 import { Button } from "@/ui/components/button";
@@ -42,6 +43,7 @@ import {
   useVoidMovement,
   useDeleteMovement,
 } from "@/modules/inventory/presentation/hooks/use-movements";
+import { useDuplicateAsDraftAction } from "./use-duplicate-as-draft-action";
 import { formatDateTimeMedium } from "@/lib/date";
 import { MovementTypeBadge } from "./movement-type-badge";
 import { MovementStatusBadge } from "./movement-status-badge";
@@ -97,6 +99,7 @@ function MovementActions({
   onDelete: (movement: StockMovement) => void;
 }) {
   const t = useTranslations("inventory.movements");
+  const duplicateAction = useDuplicateAsDraftAction(movement);
 
   return (
     <DropdownMenu>
@@ -147,6 +150,18 @@ function MovementActions({
             <XCircle className="mr-2 h-4 w-4" />
             {t("actions.void")}
           </DropdownMenuItem>
+        )}
+        {duplicateAction.canDuplicate && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={duplicateAction.duplicate}
+              disabled={duplicateAction.isPending}
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              {t("actions.duplicateAsDraft")}
+            </DropdownMenuItem>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -28,7 +28,20 @@ interface SearchableSelectProps {
   emptyMessage?: string;
   disabled?: boolean;
   className?: string;
+  /**
+   * Server-side search. When set, every keystroke is reported here and the
+   * options are shown as given (the caller already filtered them), so lists
+   * larger than one page stay searchable.
+   */
+  onSearchChange?: (search: string) => void;
+  /** Trigger label for a selected value that is not among `options`. */
+  selectedLabel?: string;
 }
+
+/** List height cap (Tailwind `max-h-60`) and search input height. */
+const LIST_MAX_HEIGHT = 240;
+const SEARCH_INPUT_HEIGHT = 44;
+const GAP = 4;
 
 const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
   (
@@ -41,6 +54,8 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
       emptyMessage = "No results found",
       disabled = false,
       className,
+      onSearchChange,
+      selectedLabel: fallbackLabel,
     },
     ref,
   ) => {
@@ -52,6 +67,7 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
       left: 0,
       width: 0,
       openAbove: false,
+      listMaxHeight: LIST_MAX_HEIGHT,
     });
     const triggerRef = useRef<HTMLButtonElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -77,34 +93,49 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
     }, []);
 
     const filtered = useMemo(() => {
-      if (!search) return options;
+      if (!search || onSearchChange) return options;
       const lower = search.toLowerCase();
       return options.filter(
         (o) =>
           o.label.toLowerCase().includes(lower) ||
           o.description?.toLowerCase().includes(lower),
       );
-    }, [options, search]);
+    }, [options, search, onSearchChange]);
 
     const selectedLabel = useMemo(
-      () => options.find((o) => o.value === value)?.label,
-      [options, value],
+      () =>
+        options.find((o) => o.value === value)?.label ??
+        (value ? fallbackLabel : undefined),
+      [options, value, fallbackLabel],
     );
+
+    const handleSearchChange = (next: string) => {
+      setSearch(next);
+      onSearchChange?.(next);
+    };
 
     const updateCoords = useCallback(() => {
       if (triggerRef.current) {
         const rect = triggerRef.current.getBoundingClientRect();
-        const dropdownHeight = 284; // max-h-60 (240px) + search input (~44px)
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const spaceAbove = rect.top;
+        const dropdownHeight = LIST_MAX_HEIGHT + SEARCH_INPUT_HEIGHT;
+        const spaceBelow = window.innerHeight - rect.bottom - GAP * 2;
+        const spaceAbove = rect.top - GAP * 2;
         const openAbove =
           spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+        // The panel is position:fixed, so its end can never be scrolled into
+        // view: shrink the list to the space left on the opening side.
+        const space = openAbove ? spaceAbove : spaceBelow;
+        const listMaxHeight = Math.max(
+          Math.min(LIST_MAX_HEIGHT, space - SEARCH_INPUT_HEIGHT),
+          0,
+        );
 
         setCoords({
-          top: openAbove ? rect.top - 4 : rect.bottom + 4,
+          top: openAbove ? rect.top - GAP : rect.bottom + GAP,
           left: rect.left,
           width: rect.width,
           openAbove,
+          listMaxHeight,
         });
       }
     }, []);
@@ -119,7 +150,10 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
         return () => clearTimeout(timerId);
       } else {
         setSearch("");
+        onSearchChange?.("");
       }
+      // onSearchChange is intentionally not a dependency: only open/close
+      // transitions reset the search.
     }, [open]);
 
     useEffect(() => {
@@ -140,11 +174,13 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
       document.addEventListener("mousedown", handleClickOutside);
       document.addEventListener("keydown", handleEscape);
       window.addEventListener("scroll", handleScroll, true);
+      window.addEventListener("resize", handleScroll);
 
       return () => {
         document.removeEventListener("mousedown", handleClickOutside);
         document.removeEventListener("keydown", handleEscape);
         window.removeEventListener("scroll", handleScroll, true);
+        window.removeEventListener("resize", handleScroll);
       };
     }, [open, updateCoords]);
 
@@ -192,10 +228,13 @@ const SearchableSelect = forwardRef<HTMLButtonElement, SearchableSelectProps>(
                   className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                   placeholder={searchPlaceholder}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                 />
               </div>
-              <div className="max-h-60 overflow-y-auto p-1">
+              <div
+                className="overflow-y-auto p-1"
+                style={{ maxHeight: coords.listMaxHeight }}
+              >
                 {filtered.length === 0 ? (
                   <div className="py-6 text-center text-sm text-muted-foreground">
                     {emptyMessage}

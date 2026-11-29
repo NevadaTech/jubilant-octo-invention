@@ -51,6 +51,16 @@ function formatCurrency(amount: number | null | undefined): string {
   }).format(amount);
 }
 
+/** Cost amounts: a product without cost (no stock entries yet) shows a neutral dash, not $0. */
+function formatCost(amount: number | null | undefined): string {
+  return amount ? formatCurrency(amount) : "—";
+}
+
+/** What the remaining stock cost: average cost × units on hand. */
+function stockValue(product: Product): number {
+  return (product.averageCost ?? 0) * (product.totalStock ?? 0);
+}
+
 function ProductActions({ product }: { product: Product }) {
   const t = useTranslations("inventory.products");
 
@@ -97,7 +107,7 @@ function ProductCard({ product }: { product: Product }) {
         </CatalogStatus>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        {product.sku} · {formatCurrency(product.price)} ·{" "}
+        {product.sku} · {formatCost(product.averageCost)} ·{" "}
         {product.brandName || "—"} · {categoryLabel(product)} ·{" "}
         {t("fields.stock").toLowerCase()} {product.totalStock}
       </p>
@@ -144,9 +154,10 @@ function ProductRow({ product }: { product: Product }) {
         {product.totalStock}
       </td>
       <td className="px-3 py-3 text-sm text-foreground">
-        {product.price == null || product.price === 0
-          ? "N/A"
-          : formatCurrency(product.price)}
+        {formatCost(product.averageCost)}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {formatCost(stockValue(product))}
       </td>
       <td className="px-3 py-3">
         <CatalogStatus tone={status.tone}>
@@ -304,7 +315,8 @@ export function ProductList() {
                   <th className="px-3 py-3">{t("fields.brand")}</th>
                   <th className="px-3 py-3">{t("fields.category")}</th>
                   <th className="px-3 py-3">{t("fields.stock")}</th>
-                  <th className="px-3 py-3">{t("fields.price")}</th>
+                  <th className="px-3 py-3">{t("fields.averageCost")}</th>
+                  <th className="px-3 py-3">{t("fields.stockValue")}</th>
                   <SortableHeader
                     label={t("fields.status")}
                     field="status"

@@ -43,6 +43,7 @@ import {
   useDeleteMovement,
   usePostMovement,
   useVoidMovement,
+  useDuplicateMovementAsDraft,
   movementKeys,
 } from "@/modules/inventory/presentation/hooks/use-movements";
 import { toast } from "sonner";
@@ -132,6 +133,87 @@ describe("use-movements hooks", () => {
   });
 
   // ── useCreateMovement ──────────────────────────────────────────────
+
+  describe("useDuplicateMovementAsDraft", () => {
+    const voided = {
+      id: "m-void",
+      isVoid: true,
+      type: "IN",
+      warehouseId: "wh-1",
+      contactId: "c-roots",
+      reference: "FE10645",
+      reason: "Compra",
+      note: "Factura proveedor",
+      lines: [
+        { productId: "p-1", quantity: 2, unitCost: 100 },
+        { productId: "p-2", quantity: 17, unitCost: null },
+      ],
+    };
+
+    it("Given a voided movement, When duplicating, Then it creates a DRAFT copy with the same lines and an origin note", async () => {
+      mockFindById.mockResolvedValueOnce(voided);
+      mockCreate.mockResolvedValueOnce({ id: "m-new" });
+      const { Wrapper, queryClient } = createQueryWrapper();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+      const { result } = renderHook(() => useDuplicateMovementAsDraft(), {
+        wrapper: Wrapper,
+      });
+
+      let created: unknown;
+      await act(async () => {
+        created = await result.current.mutateAsync({
+          movementId: "m-void",
+          companyId: "co-1",
+        });
+      });
+
+      expect(mockFindById).toHaveBeenCalledWith("m-void");
+      expect(mockCreate).toHaveBeenCalledWith({
+        companyId: "co-1",
+        warehouseId: "wh-1",
+        type: "IN",
+        contactId: "c-roots",
+        reference: "FE10645",
+        reason: "Compra",
+        note: "messages.duplicatedNote\nFactura proveedor",
+        lines: [
+          { productId: "p-1", quantity: 2, unitCost: 100 },
+          { productId: "p-2", quantity: 17, unitCost: undefined },
+        ],
+      });
+      expect(created).toEqual({ id: "m-new" });
+      // The voided movement is left untouched
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockVoid).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith("messages.duplicated");
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: movementKeys.lists(),
+      });
+    });
+
+    it("Given a movement that is not voided, When duplicating, Then nothing is created and an error is shown", async () => {
+      mockFindById.mockResolvedValueOnce({ ...voided, isVoid: false });
+      const { Wrapper } = createQueryWrapper();
+
+      const { result } = renderHook(() => useDuplicateMovementAsDraft(), {
+        wrapper: Wrapper,
+      });
+
+      await act(async () => {
+        await expect(
+          result.current.mutateAsync({
+            movementId: "m-void",
+            companyId: "co-1",
+          }),
+        ).rejects.toThrow();
+      });
+
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalled();
+    });
+  });
 
   describe("useCreateMovement", () => {
     it("Given valid data, When mutate is called, Then it creates the movement and shows success toast", async () => {
