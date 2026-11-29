@@ -24,10 +24,6 @@ export const envSchema = z.object({
   API_PROXY_TIMEOUT_MS: timeoutMs(30000),
   API_PROXY_EXPORT_TIMEOUT_MS: timeoutMs(55000),
 
-  // Auth
-  NEXT_PUBLIC_AUTH_COOKIE_NAME: z.string().default("nevada_auth_token"),
-  NEXT_PUBLIC_REFRESH_COOKIE_NAME: z.string().default("nevada_refresh_token"),
-
   // Feature flags
   NEXT_PUBLIC_ENABLE_MOCK_API: z.coerce.boolean().default(false),
 });
@@ -42,9 +38,6 @@ function getEnv(): Env {
     NEXT_PUBLIC_API_TIMEOUT: process.env.NEXT_PUBLIC_API_TIMEOUT,
     API_PROXY_TIMEOUT_MS: process.env.API_PROXY_TIMEOUT_MS,
     API_PROXY_EXPORT_TIMEOUT_MS: process.env.API_PROXY_EXPORT_TIMEOUT_MS,
-    NEXT_PUBLIC_AUTH_COOKIE_NAME: process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME,
-    NEXT_PUBLIC_REFRESH_COOKIE_NAME:
-      process.env.NEXT_PUBLIC_REFRESH_COOKIE_NAME,
     NEXT_PUBLIC_ENABLE_MOCK_API: process.env.NEXT_PUBLIC_ENABLE_MOCK_API,
   });
 

@@ -709,7 +709,7 @@ Management of companies/business lines within an organization (multi-company). A
 
 ### Enablement
 
-Feature gated by `Organization.settings.multiCompanyEnabled`. Activated from the Settings page (admin-only) with a toggle that calls `PATCH /organizations/:id/settings/multi-company`.
+Feature gated by `Organization.settings.multiCompanyEnabled`. Activated from the Settings page (admin-only) with a toggle that calls `PATCH /organizations/:id/settings/multi-company` with body `{ multiCompanyEnabled: boolean }`. The `:id` is the `orgId` the login and refresh responses return in `data.user` (kept in the stored user); a session created before the backend sent `orgId` picks it up on its next token refresh.
 
 ### Structure
 

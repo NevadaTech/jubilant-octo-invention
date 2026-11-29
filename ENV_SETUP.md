@@ -100,22 +100,8 @@ npm run dev
 - `nevada_access_token`: HttpOnly, `path: "/"` (la leen el proxy, `server-fetch.ts` y las páginas)
 - `nevada_refresh_token`: HttpOnly, `path: "/api/auth"`; el navegador solo la envía a las rutas BFF de auth. Al crearla o borrarla también se borra cualquier copia antigua con `path: "/"`
 - Login valida la respuesta del backend (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) antes de crear cookies; si falta algo responde **502** `{ "success": false, "message": "Invalid authentication response" }` sin cookies. Los errores de login solo devuelven `success`, `message`, `error` y `statusCode` del backend
-
-#### `NEXT_PUBLIC_AUTH_COOKIE_NAME`
-
-- **Descripción:** Nombre de la cookie para almacenar tokens de autenticación
-- **Default:** `nevada_auth_token`
-- **Requerido:** ✅ Sí
-- **Expuesto al navegador:** ✅ Sí (NEXT*PUBLIC*)
-- **⚠️ Importante:** Debe coincidir exactamente con el nombre usado en el backend
-
-#### `NEXT_PUBLIC_REFRESH_COOKIE_NAME`
-
-- **Descripción:** Nombre de la cookie para almacenar refresh tokens
-- **Default:** `nevada_refresh_token`
-- **Requerido:** ✅ Sí
-- **Expuesto al navegador:** ✅ Sí (NEXT*PUBLIC*)
-- **⚠️ Importante:** Debe coincidir exactamente con el nombre usado en el backend
+- Los nombres de las cookies están fijos en el código; no hay variables de entorno para ellos (`NEXT_PUBLIC_AUTH_COOKIE_NAME` y `NEXT_PUBLIC_REFRESH_COOKIE_NAME` se eliminaron por no usarse)
+- El navegador solo recibe del login `accessTokenExpiresAt` y el usuario (incluido `orgId`, que usa el toggle de multi-company); nunca los tokens
 
 #### `BFF_SHARED_SECRET`
 
@@ -174,8 +160,6 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_API_TIMEOUT=30000
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=true
 NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_AUTH_TOKEN=
@@ -194,8 +178,6 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_API_TIMEOUT=30000
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=false
 NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_AUTH_TOKEN=
@@ -219,8 +201,6 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_API_TIMEOUT=30000
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=true
 NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_AUTH_TOKEN=
@@ -239,8 +219,6 @@ NEXT_PUBLIC_APP_URL=https://app.staging.example.com
 NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=https://api.staging.example.com
 NEXT_PUBLIC_API_TIMEOUT=30000
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=false
 NEXT_PUBLIC_SENTRY_DSN=https://xxxPublicKey@o0.ingest.sentry.io/xxxxx
 SENTRY_AUTH_TOKEN=sntrys_xxxxxxxxxxxx
@@ -255,8 +233,6 @@ NEXT_PUBLIC_API_URL=https://api.example.com
 NEXT_PUBLIC_API_TIMEOUT=30000
 API_PROXY_TIMEOUT_MS=30000
 API_PROXY_EXPORT_TIMEOUT_MS=55000
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
 NEXT_PUBLIC_ENABLE_MOCK_API=false
 NEXT_PUBLIC_SENTRY_DSN=https://xxxPublicKey@o0.ingest.sentry.io/xxxxx
 SENTRY_AUTH_TOKEN=sntrys_xxxxxxxxxxxx

@@ -354,10 +354,6 @@ NEXT_PUBLIC_APP_NAME=Nevada Inventory System
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_API_TIMEOUT=30000
 
-# Auth cookies
-NEXT_PUBLIC_AUTH_COOKIE_NAME=nevada_auth_token
-NEXT_PUBLIC_REFRESH_COOKIE_NAME=nevada_refresh_token
-
 # Mock API (development)
 NEXT_PUBLIC_ENABLE_MOCK_API=false
 

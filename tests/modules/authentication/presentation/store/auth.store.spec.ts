@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { User } from "@/modules/authentication/domain/entities/user";
-import { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
+import { Session } from "@/modules/authentication/domain/value-objects/session";
 
 // Use vi.hoisted to avoid temporal dead zone with vi.mock hoisting
 const { mockAuthRepository, mockTokenService } = vi.hoisted(() => ({
@@ -67,8 +67,8 @@ function createTestUser(): User {
   });
 }
 
-function createTestTokens(): Tokens {
-  return Tokens.create("httponly", "httponly", new Date(Date.now() + 3600000));
+function createTestSession(): Session {
+  return Session.create(new Date(Date.now() + 3600000));
 }
 
 describe("useAuthStore", () => {
@@ -91,8 +91,8 @@ describe("useAuthStore", () => {
   describe("login", () => {
     it("Given: valid credentials When: login succeeds Then: should set user and isAuthenticated", async () => {
       const user = createTestUser();
-      const tokens = createTestTokens();
-      mockAuthRepository.login.mockResolvedValue({ user, tokens });
+      const session = createTestSession();
+      mockAuthRepository.login.mockResolvedValue({ user, session });
 
       await getState().login({
         organizationSlug: "test-org",
@@ -126,7 +126,7 @@ describe("useAuthStore", () => {
       expect(getState().isLoading).toBe(true);
       expect(getState().error).toBeNull();
 
-      resolveLogin({ user: createTestUser(), tokens: createTestTokens() });
+      resolveLogin({ user: createTestUser(), session: createTestSession() });
       await loginPromise;
     });
 
@@ -249,7 +249,7 @@ describe("useAuthStore", () => {
       const user = createTestUser();
       mockTokenService.hasValidSession.mockReturnValue(true);
       mockTokenService.isTokenAboutToExpire.mockReturnValue(true);
-      mockAuthRepository.refreshToken.mockResolvedValue(createTestTokens());
+      mockAuthRepository.refreshToken.mockResolvedValue(createTestSession());
       mockAuthRepository.getCurrentUser.mockResolvedValue(user);
 
       await getState().hydrate();

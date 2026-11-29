@@ -5,7 +5,7 @@ import type {
   LoginCredentials,
 } from "@/modules/authentication/domain/ports/auth-repository.port";
 import { User } from "@/modules/authentication/domain/entities/user";
-import { Tokens } from "@/modules/authentication/domain/value-objects/tokens";
+import { Session } from "@/modules/authentication/domain/value-objects/session";
 
 describe("LoginUseCase", () => {
   let useCase: LoginUseCase;
@@ -32,11 +32,7 @@ describe("LoginUseCase", () => {
     permissions: ["USERS:READ"],
   });
 
-  const mockTokens = Tokens.create(
-    "access-token-123",
-    "refresh-token-456",
-    new Date(Date.now() + 3600000),
-  );
+  const mockSession = Session.create(new Date(Date.now() + 3600000));
 
   beforeEach(() => {
     mockAuthRepository = {
@@ -48,11 +44,11 @@ describe("LoginUseCase", () => {
     useCase = new LoginUseCase(mockAuthRepository as AuthRepositoryPort);
   });
 
-  it("Given: valid credentials When: execute is called Then: should return user and tokens", async () => {
+  it("Given: valid credentials When: execute is called Then: should return user and session", async () => {
     // Arrange
     mockAuthRepository.login.mockResolvedValue({
       user: mockUser,
-      tokens: mockTokens,
+      session: mockSession,
     });
 
     // Act
@@ -62,7 +58,7 @@ describe("LoginUseCase", () => {
     expect(mockAuthRepository.login).toHaveBeenCalledWith(mockCredentials);
     expect(mockAuthRepository.login).toHaveBeenCalledTimes(1);
     expect(result.user).toBe(mockUser);
-    expect(result.tokens).toBe(mockTokens);
+    expect(result.session).toBe(mockSession);
   });
 
   it("Given: invalid credentials When: execute is called Then: should propagate repository error", async () => {

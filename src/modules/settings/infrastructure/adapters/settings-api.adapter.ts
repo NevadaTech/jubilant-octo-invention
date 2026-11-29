@@ -52,12 +52,15 @@ export class SettingsApiAdapter implements SettingsRepositoryPort {
   }
 
   async toggleMultiCompany(enabled: boolean): Promise<void> {
-    const orgId = (
-      await import("@/modules/authentication/infrastructure/services/token.service")
-    ).TokenService.getOrganizationId();
+    const { TokenService } =
+      await import("@/modules/authentication/infrastructure/services/token.service");
+    // The login response carries the user's orgId; sessions created before
+    // the backend sent it need a re-login.
+    const orgId =
+      TokenService.getUser()?.orgId ?? TokenService.getOrganizationId();
     if (!orgId) throw new Error("Organization ID not found");
     await apiClient.patch(`/organizations/${orgId}/settings/multi-company`, {
-      enabled,
+      multiCompanyEnabled: enabled,
     });
   }
 

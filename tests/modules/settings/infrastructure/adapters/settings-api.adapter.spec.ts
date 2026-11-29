@@ -239,31 +239,62 @@ describe("SettingsApiAdapter", () => {
   });
 
   describe("toggleMultiCompany", () => {
-    it("Given orgId is present, When toggleMultiCompany is called with true, Then it patches the setting", async () => {
+    const mockedPatch = vi.mocked(apiClient.patch);
+
+    function mockTokenService(
+      storedUser: { orgId?: string } | null,
+      organizationId: string | null,
+    ) {
       vi.doMock(
         "@/modules/authentication/infrastructure/services/token.service",
         () => ({
-          TokenService: { getOrganizationId: () => "org-1" },
+          TokenService: {
+            getUser: () => storedUser,
+            getOrganizationId: () => organizationId,
+          },
         }),
       );
-      const mockedPatch = vi.mocked(apiClient.patch);
+    }
+
+    it("Given the stored user has orgId, When toggleMultiCompany is called with true, Then it patches that org with { multiCompanyEnabled: true }", async () => {
+      mockTokenService({ orgId: "org-user" }, "org-legacy");
+      mockedPatch.mockResolvedValue({ data: {}, status: 200, headers: {} });
+
+      await adapter.toggleMultiCompany(true);
+
+      expect(mockedPatch).toHaveBeenCalledTimes(1);
+      expect(mockedPatch).toHaveBeenCalledWith(
+        "/organizations/org-user/settings/multi-company",
+        { multiCompanyEnabled: true },
+      );
+    });
+
+    it("Given the stored user has orgId, When toggleMultiCompany is called with false, Then it sends { multiCompanyEnabled: false }", async () => {
+      mockTokenService({ orgId: "org-user" }, null);
+      mockedPatch.mockResolvedValue({ data: {}, status: 200, headers: {} });
+
+      await adapter.toggleMultiCompany(false);
+
+      expect(mockedPatch).toHaveBeenCalledWith(
+        "/organizations/org-user/settings/multi-company",
+        { multiCompanyEnabled: false },
+      );
+    });
+
+    it("Given the stored user has no orgId but TokenService has an organization id, When toggleMultiCompany is called, Then it falls back to that id", async () => {
+      mockTokenService({}, "org-1");
       mockedPatch.mockResolvedValue({ data: {}, status: 200, headers: {} });
 
       await adapter.toggleMultiCompany(true);
 
       expect(mockedPatch).toHaveBeenCalledWith(
         "/organizations/org-1/settings/multi-company",
-        { enabled: true },
+        { multiCompanyEnabled: true },
       );
     });
 
-    it("Given orgId is null, When toggleMultiCompany is called, Then it throws", async () => {
-      vi.doMock(
-        "@/modules/authentication/infrastructure/services/token.service",
-        () => ({
-          TokenService: { getOrganizationId: () => null },
-        }),
-      );
+    it("Given neither a stored user orgId nor an organization id, When toggleMultiCompany is called, Then it throws without calling the API", async () => {
+      mockTokenService(null, null);
 
       // Re-instantiate to pick up new mock
       const { SettingsApiAdapter: Fresh } =
@@ -273,6 +304,7 @@ describe("SettingsApiAdapter", () => {
       await expect(freshAdapter.toggleMultiCompany(false)).rejects.toThrow(
         "Organization ID not found",
       );
+      expect(mockedPatch).not.toHaveBeenCalled();
     });
   });
 

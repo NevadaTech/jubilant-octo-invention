@@ -14,6 +14,7 @@ export const loginSchema = z.object({
 
 export type LoginDto = z.infer<typeof loginSchema>;
 
+/** The BFF login response; both tokens stay in HttpOnly cookies. */
 export interface LoginResponseDto {
   success: boolean;
   message: string;
@@ -36,12 +37,10 @@ export interface LoginResponseDto {
         multiCompanyEnabled?: boolean;
         [key: string]: unknown;
       };
+      orgId?: string;
     };
-    accessToken: string;
-    refreshToken: string;
     accessTokenExpiresAt: string;
-    refreshTokenExpiresAt: string;
-    sessionId: string;
+    sessionId?: string;
   };
   timestamp: string;
 }

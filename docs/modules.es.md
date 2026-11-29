@@ -709,7 +709,7 @@ Gestion de empresas/lineas de negocio dentro de una organizacion (multi-company)
 
 ### Habilitacion
 
-Feature gated por `Organization.settings.multiCompanyEnabled`. Se activa desde la pagina de Settings (admin-only) con un toggle que llama a `PATCH /organizations/:id/settings/multi-company`.
+Feature gated por `Organization.settings.multiCompanyEnabled`. Se activa desde la pagina de Settings (admin-only) con un toggle que llama a `PATCH /organizations/:id/settings/multi-company` con body `{ multiCompanyEnabled: boolean }`. El `:id` es el `orgId` que devuelven el login y el refresh en `data.user` (se guarda en el usuario almacenado); una sesion creada antes de que el backend enviara `orgId` lo recibe en su proximo refresh del token.
 
 ### Estructura
 

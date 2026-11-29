@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AuthApiAdapter } from "@/modules/authentication/infrastructure/adapters/auth-api.adapter";
 import { AuthApiError } from "@/modules/authentication/infrastructure/errors/auth-api.error";
+import { Session } from "@/modules/authentication/domain/value-objects/session";
 
 // --- Mocks ---
 
@@ -70,10 +71,10 @@ const mockBffLoginResponse = {
       lastName: "User",
       roles: ["ADMIN"],
       permissions: ["PRODUCTS:READ"],
+      orgId: "org-1",
     },
-    accessTokenExpiresAt: "2026-12-31T23:59:59.000Z",
-    refreshTokenExpiresAt: "2027-01-31T23:59:59.000Z",
     sessionId: "session-1",
+    accessTokenExpiresAt: "2026-12-31T23:59:59.000Z",
   },
   timestamp: "2026-03-02T00:00:00.000Z",
 };
@@ -117,7 +118,7 @@ describe("AuthApiAdapter", () => {
       );
     });
 
-    it("Given: successful login When: response is OK Then: should store user, org slug and expiry but no access token", async () => {
+    it("Given: successful login When: response is OK Then: should return a session with only the expiry and store user (incl. orgId), org slug and expiry", async () => {
       const result = await adapter.login({
         organizationSlug: "acme",
         email: "test@example.com",
@@ -125,10 +126,45 @@ describe("AuthApiAdapter", () => {
       });
 
       expect(mockSetAccessToken).not.toHaveBeenCalled();
-      expect(result.tokens.accessToken).toBe("httponly");
+      expect(result.session).toBeInstanceOf(Session);
+      expect(result.session.toJSON()).toEqual({
+        expiresAt: new Date("2026-12-31T23:59:59.000Z"),
+      });
+      expect(result).not.toHaveProperty("tokens");
+      expect(result.user).toEqual({
+        id: "user-1",
+        email: "test@example.com",
+        username: "testuser",
+      });
       expect(mockSetUser).toHaveBeenCalledWith(mockBffLoginResponse.data.user);
+      expect(mockSetUser.mock.calls[0][0]).toHaveProperty("orgId", "org-1");
       expect(mockSetOrganizationSlug).toHaveBeenCalledWith("acme");
       expect(mockSetExpiresAt).toHaveBeenCalledWith("2026-12-31T23:59:59.000Z");
+    });
+
+    it("Given: a response without accessTokenExpiresAt When: login is called Then: should throw and store nothing", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              ...mockBffLoginResponse,
+              data: { user: mockBffLoginResponse.data.user },
+            }),
+        }),
+      );
+
+      await expect(
+        adapter.login({
+          organizationSlug: "acme",
+          email: "test@example.com",
+          password: "password123",
+        }),
+      ).rejects.toThrow("Invalid login response from server");
+      expect(mockSetUser).not.toHaveBeenCalled();
+      expect(mockSetOrganizationSlug).not.toHaveBeenCalled();
+      expect(mockSetExpiresAt).not.toHaveBeenCalled();
     });
 
     it("Given: invalid credentials When: response is 401 Then: should throw AuthApiError", async () => {
@@ -263,7 +299,7 @@ describe("AuthApiAdapter", () => {
         }),
       );
 
-      const tokens = await adapter.refreshToken();
+      const session = await adapter.refreshToken();
 
       expect(fetch).toHaveBeenCalledWith(
         "/api/auth/refresh",
@@ -274,7 +310,10 @@ describe("AuthApiAdapter", () => {
       );
       expect(mockSetAccessToken).not.toHaveBeenCalled();
       expect(mockSetExpiresAt).toHaveBeenCalledWith("2027-06-01T00:00:00.000Z");
-      expect(tokens.accessToken).toBe("httponly");
+      expect(session).toBeInstanceOf(Session);
+      expect(session.toJSON()).toEqual({
+        expiresAt: new Date("2027-06-01T00:00:00.000Z"),
+      });
     });
 
     it("Given: refresh fails When: response is not OK Then: should clear session and throw", async () => {

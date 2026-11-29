@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/**
+ * What the BFF `/api/auth/login` route returns to the browser: the backend
+ * payload without the tokens (they stay in HttpOnly cookies) and without
+ * `refreshTokenExpiresAt`; only the access-token expiry is kept.
+ */
 export const loginResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -19,12 +24,11 @@ export const loginResponseSchema = z.object({
       roles: z.array(z.string()),
       permissions: z.array(z.string()),
       orgSettings: z.record(z.string(), z.unknown()).optional(),
+      // Sessions created before the backend sent it have no orgId.
+      orgId: z.string().optional(),
     }),
-    accessToken: z.string(),
-    refreshToken: z.string(),
     accessTokenExpiresAt: z.string(),
-    refreshTokenExpiresAt: z.string(),
-    sessionId: z.string(),
+    sessionId: z.string().optional(),
   }),
   timestamp: z.string(),
 });

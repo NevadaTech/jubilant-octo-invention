@@ -30,6 +30,20 @@ describe("env", () => {
   });
 });
 
+describe("env auth cookie names", () => {
+  it.each(["NEXT_PUBLIC_AUTH_COOKIE_NAME", "NEXT_PUBLIC_REFRESH_COOKIE_NAME"])(
+    "Given: the unused %s When: inspecting the schema and parsed env Then: it is not modelled",
+    (name) => {
+      const parsed = envSchema.safeParse({ [name]: "custom_cookie" });
+
+      expect(Object.keys(envSchema.shape)).not.toContain(name);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data).not.toHaveProperty(name);
+      expect(env).not.toHaveProperty(name);
+    },
+  );
+});
+
 describe("env server-only proxy timeouts", () => {
   it("Given: no API_PROXY_TIMEOUT_MS When: accessing env Then: defaults to 30000", () => {
     expect(env.API_PROXY_TIMEOUT_MS).toBe(30000);
