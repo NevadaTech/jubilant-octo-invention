@@ -595,6 +595,8 @@
         "label": "Select category",
         "all": "All Categories",
         "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No categories found",
         "none": "No categories selected",
         "add": "Add category"
       },
@@ -917,7 +919,9 @@
         "label": "Select company",
         "placeholder": "Select a company",
         "all": "All Companies",
-        "loading": "Loading..."
+        "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No companies found"
       },
       "requiredCompany": {
         "title": "Select a company to continue",
@@ -985,7 +989,9 @@
         "label": "Select brand",
         "placeholder": "Select a brand",
         "all": "All Brands",
-        "loading": "Loading..."
+        "loading": "Loading...",
+        "search": "Search...",
+        "empty": "No brands found"
       },
       "messages": {
         "created": "Brand created successfully",

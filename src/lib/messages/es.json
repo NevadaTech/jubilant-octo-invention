@@ -595,6 +595,8 @@
         "label": "Seleccionar categoría",
         "all": "Todas las Categorías",
         "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron categorías",
         "none": "Sin categorías seleccionadas",
         "add": "Agregar categoría"
       },
@@ -917,7 +919,9 @@
         "label": "Seleccionar empresa",
         "placeholder": "Selecciona una empresa",
         "all": "Todas las Empresas",
-        "loading": "Cargando..."
+        "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron empresas"
       },
       "requiredCompany": {
         "title": "Selecciona una empresa para continuar",
@@ -985,7 +989,9 @@
         "label": "Seleccionar marca",
         "placeholder": "Selecciona una marca",
         "all": "Todas las Marcas",
-        "loading": "Cargando..."
+        "loading": "Cargando...",
+        "search": "Buscar...",
+        "empty": "No se encontraron marcas"
       },
       "messages": {
         "created": "Marca creada exitosamente",
