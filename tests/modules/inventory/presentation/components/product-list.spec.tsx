@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { ProductList } from "@/modules/inventory/presentation/components/products/product-list";
 
 vi.mock("next-intl", () => ({
@@ -36,6 +36,8 @@ const mockProducts = {
       sku: "WDG-001",
       categories: [{ id: "c-1", name: "Hardware" }],
       price: 29.99,
+      averageCost: 12.5,
+      totalStock: 4,
       isActive: true,
       unitOfMeasure: "unit",
     },
@@ -45,6 +47,8 @@ const mockProducts = {
       sku: "GDG-001",
       categories: [],
       price: 0,
+      averageCost: 0,
+      totalStock: 0,
       isActive: false,
       unitOfMeasure: "unit",
     },
@@ -136,14 +140,55 @@ describe("ProductList", () => {
     expect(screen.getByText("status.inactive")).toBeInTheDocument();
   });
 
-  it("Given: product with price When: rendering Then: should show formatted price", () => {
+  function cellFor(productName: string, header: string): HTMLElement {
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map((th) => th.textContent ?? "");
+    const index = headers.findIndex((text) => text.includes(header));
+    expect(index).toBeGreaterThanOrEqual(0);
+    const row = screen.getByRole("link", { name: productName }).closest("tr");
+    expect(row).not.toBeNull();
+    return within(row as HTMLElement).getAllByRole("cell")[index];
+  }
+
+  it("Given: products When: rendering the table Then: shows average cost and stock value columns instead of price", () => {
     render(<ProductList />);
-    expect(screen.getByText("$29.99")).toBeInTheDocument();
+
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map((th) => th.textContent);
+    expect(headers).toContain("fields.averageCost");
+    expect(headers).toContain("fields.stockValue");
+    expect(headers).not.toContain("fields.price");
+    expect(screen.queryByText("$29.99")).not.toBeInTheDocument();
   });
 
-  it("Given: product with zero price When: rendering Then: should show N/A", () => {
+  it("Given: product with cost When: rendering Then: shows its average cost and averageCost × stock", () => {
     render(<ProductList />);
-    expect(screen.getByText("N/A")).toBeInTheDocument();
+
+    expect(cellFor("Widget", "fields.averageCost")).toHaveTextContent("$12.50");
+    expect(cellFor("Widget", "fields.stockValue")).toHaveTextContent("$50.00");
+  });
+
+  it("Given: product without cost When: rendering Then: shows a neutral dash, not $0", () => {
+    render(<ProductList />);
+
+    expect(cellFor("Gadget", "fields.averageCost")).toHaveTextContent(/^—$/);
+    expect(cellFor("Gadget", "fields.stockValue")).toHaveTextContent(/^—$/);
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+  });
+
+  it("Given: product with cost When: rendering the mobile card Then: shows the average cost instead of the price", () => {
+    // The mobile list is `lg:hidden`, which text queries ignore (tests/setup.ts).
+    const { container } = render(<ProductList />);
+    const lines = Array.from(
+      container.querySelectorAll('[class~="lg:hidden"] article p'),
+    ).map((p) => p.textContent ?? "");
+
+    expect(lines.some((text) => text.startsWith("WDG-001 · $12.50 ·"))).toBe(
+      true,
+    );
+    expect(lines.some((text) => text.includes("$29.99"))).toBe(false);
   });
 
   it("Given: empty products When: rendering Then: should show empty state", () => {
