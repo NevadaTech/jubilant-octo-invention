@@ -31,7 +31,10 @@ const backendLoginSchema = z.object({
 /** Only these backend error fields reach the browser. */
 const backendErrorSchema = z.object({
   success: z.boolean().optional().catch(undefined),
-  message: z.union([z.string(), z.array(z.string())]).optional().catch(undefined),
+  message: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .catch(undefined),
   error: z.string().optional().catch(undefined),
   statusCode: z.number().optional().catch(undefined),
 });
@@ -40,7 +43,8 @@ function loginError(body: unknown, status: number) {
   const parsed = backendErrorSchema.safeParse(body ?? {});
   const fields = parsed.success ? parsed.data : {};
   const whitelisted: Record<string, unknown> = { success: false };
-  for (const key of ["success", "message", "error", "statusCode"] as const) {
+  // success is always false here: a backend error body cannot claim success
+  for (const key of ["message", "error", "statusCode"] as const) {
     if (fields[key] !== undefined) whitelisted[key] = fields[key];
   }
   return NextResponse.json(whitelisted, { status });
@@ -94,13 +98,24 @@ export async function POST(request: NextRequest) {
       accessToken,
       accessTokenExpiresAt,
       refreshTokenExpiresAt,
-      ...rest
     } = valid.data.data;
+    const { user, sessionId } = valid.data.data as {
+      user?: unknown;
+      sessionId?: unknown;
+    };
+    const message = (result as { message?: unknown }).message;
 
-    // Return the expiry (the browser schedules refresh with it) but no token.
+    // Build the body from validated fields only: the expiry (the browser
+    // schedules refresh with it), the user and the session id. Tokens and any
+    // other backend field never reach the browser.
     const body = NextResponse.json({
-      ...(result as Record<string, unknown>),
-      data: { ...rest, accessTokenExpiresAt },
+      success: true,
+      ...(typeof message === "string" && { message }),
+      data: {
+        user,
+        ...(sessionId !== undefined && { sessionId }),
+        accessTokenExpiresAt,
+      },
     });
 
     // Both tokens live only in HttpOnly cookies (protected from JS access).

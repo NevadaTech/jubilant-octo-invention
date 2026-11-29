@@ -1053,3 +1053,78 @@ describe("BFF refresh never forwards backend error internals (verify follow-up)"
     },
   );
 });
+
+describe("BFF login only forwards validated fields (native review R3-001/R3-002/R3-007)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function loginRequest() {
+    return new NextRequest(`${APP_ORIGIN}/api/auth/login`, {
+      method: "POST",
+      headers: jsonSameOrigin,
+      body: JSON.stringify(validLogin),
+    });
+  }
+
+  it("Given: a backend success body with extra top-level and data fields When: logging in Then: the browser gets only success, message and the whitelisted data", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          message: "Login successful",
+          accessToken: "top-level-leak",
+          debug: { query: "SELECT *" },
+          data: {
+            ...tokens,
+            user: { id: "u1", email: "a@b.c", orgId: "org-1" },
+            sessionId: "s1",
+            passwordHash: "hash-leak",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const response = await login(loginRequest());
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      success: true,
+      message: "Login successful",
+      data: {
+        user: { id: "u1", email: "a@b.c", orgId: "org-1" },
+        sessionId: "s1",
+        accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain("leak");
+    expect(mockSetAuthCookies).toHaveBeenCalledTimes(1);
+  });
+
+  it("Given: a backend error body claiming success: true When: logging in Then: the browser still gets success: false", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, message: "Invalid", statusCode: 401 }),
+        { status: 401, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "Invalid",
+      statusCode: 401,
+    });
+  });
+});
