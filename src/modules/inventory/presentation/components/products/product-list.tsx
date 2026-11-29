@@ -26,7 +26,10 @@ import type { Product } from "@/modules/inventory/domain/entities/product.entity
 import type { ProductFilters as ProductFiltersType } from "@/modules/inventory/application/dto/product.dto";
 import { useCompanyStore } from "@/modules/companies/infrastructure/store/company.store";
 
-function productTone(product: Product): { tone: CatalogTone; key: "active" | "inactive" | "lowStock" } {
+function productTone(product: Product): {
+  tone: CatalogTone;
+  key: "active" | "inactive" | "lowStock";
+} {
   if (!product.isActive) return { tone: "muted", key: "inactive" };
   if (product.minStock > 0 && product.totalStock <= product.minStock) {
     return { tone: "warning", key: "lowStock" };
@@ -45,6 +48,16 @@ function formatCurrency(amount: number | null | undefined): string {
     style: "currency",
     currency: "USD",
   }).format(amount);
+}
+
+/** Cost amounts: a product without cost (no stock entries yet) shows a neutral dash, not $0. */
+function formatCost(amount: number | null | undefined): string {
+  return amount ? formatCurrency(amount) : "—";
+}
+
+/** What the remaining stock cost: average cost × units on hand. */
+function stockValue(product: Product): number {
+  return (product.averageCost ?? 0) * (product.totalStock ?? 0);
 }
 
 function ProductActions({ product }: { product: Product }) {
@@ -82,15 +95,20 @@ function ProductCard({ product }: { product: Product }) {
             imageUrl={product.imageUrl}
           />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-foreground">{product.name}</p>
+            <p className="truncate font-semibold text-foreground">
+              {product.name}
+            </p>
             <p className="font-mono text-sm text-foreground">{product.sku}</p>
           </div>
         </div>
-        <CatalogStatus tone={status.tone}>{t(`status.${status.key}`)}</CatalogStatus>
+        <CatalogStatus tone={status.tone}>
+          {t(`status.${status.key}`)}
+        </CatalogStatus>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        {product.sku} · {formatCurrency(product.price)} · {product.brandName || "—"} ·{" "}
-        {categoryLabel(product)} · {t("fields.stock").toLowerCase()} {product.totalStock}
+        {product.sku} · {formatCost(product.averageCost)} ·{" "}
+        {product.brandName || "—"} · {categoryLabel(product)} ·{" "}
+        {t("fields.stock").toLowerCase()} {product.totalStock}
       </p>
       <div className="mt-3">
         <ProductActions product={product} />
@@ -119,16 +137,25 @@ function ProductRow({ product }: { product: Product }) {
           {product.name}
         </Link>
       </td>
-      <td className="px-3 py-3 text-sm text-foreground">{product.brandName || "—"}</td>
-      <td className="px-3 py-3 text-sm text-foreground">{categoryLabel(product)}</td>
-      <td className="px-3 py-3 text-sm text-foreground">{product.totalStock}</td>
       <td className="px-3 py-3 text-sm text-foreground">
-        {product.price == null || product.price === 0
-          ? "N/A"
-          : formatCurrency(product.price)}
+        {product.brandName || "—"}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {categoryLabel(product)}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {product.totalStock}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {formatCost(product.averageCost)}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {formatCost(stockValue(product))}
       </td>
       <td className="px-3 py-3">
-        <CatalogStatus tone={status.tone}>{t(`status.${status.key}`)}</CatalogStatus>
+        <CatalogStatus tone={status.tone}>
+          {t(`status.${status.key}`)}
+        </CatalogStatus>
       </td>
       <td className="px-3 py-3">
         <ProductActions product={product} />
@@ -161,7 +188,9 @@ function EmptyState() {
         description={t("empty.description")}
         action={
           <Button asChild>
-            <Link href="/dashboard/inventory/products/new">{t("actions.new")}</Link>
+            <Link href="/dashboard/inventory/products/new">
+              {t("actions.new")}
+            </Link>
           </Button>
         }
       />
@@ -241,7 +270,9 @@ export function ProductList() {
         description={t("description")}
         action={
           <Button asChild>
-            <Link href="/dashboard/inventory/products/new">{t("actions.new")}</Link>
+            <Link href="/dashboard/inventory/products/new">
+              {t("actions.new")}
+            </Link>
           </Button>
         }
       />
@@ -277,7 +308,8 @@ export function ProductList() {
                   <th className="px-3 py-3">{t("fields.brand")}</th>
                   <th className="px-3 py-3">{t("fields.category")}</th>
                   <th className="px-3 py-3">{t("fields.stock")}</th>
-                  <th className="px-3 py-3">{t("fields.price")}</th>
+                  <th className="px-3 py-3">{t("fields.averageCost")}</th>
+                  <th className="px-3 py-3">{t("fields.stockValue")}</th>
                   <SortableHeader
                     label={t("fields.status")}
                     field="status"

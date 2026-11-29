@@ -238,6 +238,8 @@
         "unitOfMeasure": "Unit of Measure",
         "unitOfMeasurePlaceholder": "e.g., unit, kg, liter",
         "cost": "Cost",
+        "averageCost": "Avg. cost",
+        "stockValue": "Stock value",
         "price": "Price",
         "minStock": "Minimum Stock",
         "maxStock": "Maximum Stock",
