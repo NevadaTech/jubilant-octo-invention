@@ -25,7 +25,7 @@ import { MAX_UPLOAD_BYTES } from "@/shared/domain/upload-limits";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-function useObjectUrl(blob: Blob | null | undefined): string | null {
+export function useObjectUrl(blob: Blob | null | undefined): string | null {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,7 +77,9 @@ export function ProductReferenceThumb({
   }
 
   if (!src) {
-    return <div className="h-14 w-14 shrink-0 animate-pulse rounded-xl bg-muted" />;
+    return (
+      <div className="h-14 w-14 shrink-0 animate-pulse rounded-xl bg-muted" />
+    );
   }
 
   return (
@@ -135,7 +137,10 @@ export function ProductReferencePhoto({
   };
 
   return (
-    <section className="flex flex-col gap-5 sm:flex-row" aria-label={t("title")}>
+    <section
+      className="flex flex-col gap-5 sm:flex-row"
+      aria-label={t("title")}
+    >
       {src ? (
         // The bytes come from an authenticated blob URL, so the image optimizer cannot fetch them.
         // eslint-disable-next-line @next/next/no-img-element
@@ -157,7 +162,11 @@ export function ProductReferencePhoto({
       )}
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          {src ? t("purpose") : imageUrl && image.isError ? t("loadError") : t("empty")}
+          {src
+            ? t("purpose")
+            : imageUrl && image.isError
+              ? t("loadError")
+              : t("empty")}
         </p>
         {localError ? (
           <p

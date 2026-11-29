@@ -28,6 +28,15 @@ vi.mock(
   }),
 );
 
+vi.mock(
+  "@/modules/inventory/presentation/components/products/product-image-hover-preview",
+  () => ({
+    ProductImageHoverPreview: ({ children }: { children: React.ReactNode }) => (
+      <span data-testid="image-hover-preview">{children}</span>
+    ),
+  }),
+);
+
 const mockProducts = {
   data: [
     {
@@ -133,6 +142,16 @@ describe("ProductList", () => {
   it("Given: active product When: rendering Then: should show active status badge", () => {
     render(<ProductList />);
     expect(screen.getByText("status.active")).toBeInTheDocument();
+  });
+
+  it("Given: products When: rendering the desktop table Then: each name is wrapped by the image hover preview", () => {
+    render(<ProductList />);
+
+    const previews = screen.getAllByTestId("image-hover-preview");
+    expect(previews).toHaveLength(2);
+    expect(previews[0]).toContainElement(
+      screen.getByRole("link", { name: "Widget" }),
+    );
   });
 
   it("Given: inactive product When: rendering Then: should show inactive status badge", () => {

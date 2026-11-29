@@ -15,6 +15,7 @@ import {
 } from "@/modules/inventory/presentation/hooks";
 import { ProductFilters } from "./product-filters";
 import { ProductReferenceThumb } from "./product-reference-photo";
+import { ProductImageHoverPreview } from "./product-image-hover-preview";
 import {
   CatalogEmpty,
   CatalogStatus,
@@ -130,12 +131,18 @@ function ProductRow({ product }: { product: Product }) {
         ) : null}
       </td>
       <td className="px-3 py-3 text-sm text-foreground">
-        <Link
-          href={`/dashboard/inventory/products/${product.id}`}
-          className="font-medium hover:underline"
+        <ProductImageHoverPreview
+          productId={product.id}
+          productName={product.name}
+          imageUrl={product.imageUrl}
         >
-          {product.name}
-        </Link>
+          <Link
+            href={`/dashboard/inventory/products/${product.id}`}
+            className="font-medium hover:underline"
+          >
+            {product.name}
+          </Link>
+        </ProductImageHoverPreview>
       </td>
       <td className="px-3 py-3 text-sm text-foreground">
         {product.brandName || "—"}
