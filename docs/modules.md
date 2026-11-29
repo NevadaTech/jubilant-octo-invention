@@ -709,7 +709,7 @@ Management of companies/business lines within an organization (multi-company). A
 
 ### Enablement
 
-Feature gated by `Organization.settings.multiCompanyEnabled`. Activated from the Settings page (admin-only) with a toggle that calls `PATCH /organizations/:id/settings/multi-company` with body `{ multiCompanyEnabled: boolean }`. The `:id` is the `orgId` the login and refresh responses return in `data.user` (kept in the stored user); a session created before the backend sent `orgId` picks it up on its next token refresh.
+Feature gated by `Organization.settings.multiCompanyEnabled`. Activated from Settings → Organization: users with role `ADMIN` or `SYSTEM_ADMIN` see a switch; changing it opens a confirmation dialog that explains the effect, and confirming calls `PATCH /organizations/:id/settings/multi-company` with body `{ multiCompanyEnabled: boolean }` (switch disabled while pending, success/error toast; on error the switch keeps its previous value). On success the stored user's `orgSettings.multiCompanyEnabled` and the auth store are updated, so `useOrgSettings()` and every multi-company gate (company selector, Companies list) react without a re-login. Other roles only see a read-only enabled/disabled badge. The `:id` is the `orgId` the login and refresh responses return in `data.user` (kept in the stored user); a session created before the backend sent `orgId` picks it up on its next token refresh.
 
 ### Structure
 

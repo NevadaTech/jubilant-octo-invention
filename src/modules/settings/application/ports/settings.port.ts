@@ -22,6 +22,8 @@ export interface SettingsRepositoryPort {
     data: UpdateAlertConfigurationDto,
   ): Promise<AlertConfigurationResponseDto>;
   changePassword(data: ChangePasswordDto): Promise<ChangePasswordResponseDto>;
+  /** Enables or disables multi-company for the authenticated user's organization. */
+  toggleMultiCompany(enabled: boolean): Promise<void>;
   getPickingConfig(): Promise<PickingConfigDto>;
   updatePickingConfig(data: {
     pickingMode?: string;
