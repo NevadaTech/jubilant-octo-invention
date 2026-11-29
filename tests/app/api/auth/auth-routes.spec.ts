@@ -398,7 +398,9 @@ describe("BFF auth routes forward the client IP to the backend", () => {
 
     await login(request);
 
-    const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers);
+    const headers = new Headers(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].headers,
+    );
     expect(headers.get("x-client-ip")).toBe("203.0.113.7");
     expect(headers.get("x-bff-secret")).toBe("s3cret");
   });
@@ -412,7 +414,9 @@ describe("BFF auth routes forward the client IP to the backend", () => {
 
     await refresh(request);
 
-    const headers = new Headers((fetchMock.mock.calls[0] as [string, RequestInit])[1].headers);
+    const headers = new Headers(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].headers,
+    );
     expect(headers.get("x-client-ip")).toBe("203.0.113.8");
     expect(headers.get("x-bff-secret")).toBe("s3cret");
   });
@@ -462,9 +466,7 @@ function setCookieSummary(response: Response): string[] {
   return response.headers.getSetCookie().map((line) => {
     const [pair, ...attrs] = line.split(";").map((p) => p.trim());
     const attr = (key: string) =>
-      attrs
-        .find((a) => a.toLowerCase().startsWith(`${key}=`))
-        ?.split("=")[1];
+      attrs.find((a) => a.toLowerCase().startsWith(`${key}=`))?.split("=")[1];
     const [name, value] = pair.split("=");
     return `${name}|${attr("path")}|${attr("max-age") === "0" ? "cleared" : "set"}|${value}`;
   });
@@ -619,6 +621,7 @@ describe("BFF auth routes time out the backend call (NEV-158)", () => {
       "nevada_access_token|/|cleared|",
       "nevada_refresh_token|/api/auth|cleared|",
       "nevada_refresh_token|/|cleared|",
+      "nevada_session|/|cleared|",
     ]);
   });
 
@@ -630,7 +633,7 @@ describe("BFF auth routes time out the backend call (NEV-158)", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true });
-    expect(setCookieSummary(response)).toHaveLength(3);
+    expect(setCookieSummary(response)).toHaveLength(4);
   });
 });
 
@@ -651,11 +654,13 @@ describe("BFF auth cookies use the /api/auth refresh path (NEV-173)", () => {
     "nevada_access_token|/|set|access-jwt",
     "nevada_refresh_token|/api/auth|set|refresh-jwt",
     "nevada_refresh_token|/|cleared|",
+    "nevada_session|/|set|1",
   ];
   const cleared = [
     "nevada_access_token|/|cleared|",
     "nevada_refresh_token|/api/auth|cleared|",
     "nevada_refresh_token|/|cleared|",
+    "nevada_session|/|cleared|",
   ];
 
   it("Given: a successful login When: cookies are set Then: refresh lives on /api/auth and the legacy / one is cleared", async () => {
@@ -832,5 +837,165 @@ describe("BFF login validates the backend response (NEV-173)", () => {
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ success: false });
     expect(mockSetAuthCookies).not.toHaveBeenCalled();
+  });
+});
+
+describe("BFF auth routes keep the session marker cookie in step with the session (NEV-165)", () => {
+  const fetchMock = vi.fn();
+  const NOW = new Date("2030-01-01T00:00:00.000Z");
+  /** tokens.refreshTokenExpiresAt (2030-02-01) minus NOW, in seconds. */
+  const REFRESH_LIFETIME = String(31 * 24 * 60 * 60);
+
+  /** The Set-Cookie line of the marker, parsed; undefined when absent. */
+  function marker(response: Response) {
+    const line = response.headers
+      .getSetCookie()
+      .find((l) => l.startsWith("nevada_session="));
+    if (!line) return undefined;
+    const [pair, ...attrs] = line.split(";").map((p) => p.trim());
+    return { pair, attrs: attrs.map((a) => a.toLowerCase()) };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    mockEnv.API_PROXY_TIMEOUT_MS = 30000;
+    mockGetAccessToken.mockReset();
+  });
+
+  it("Given: a successful login When: cookies are set Then: nevada_session=1 is HttpOnly, SameSite=Lax, on / and lives as long as the refresh token", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens, user: { id: "u1" } }));
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(200);
+    expect(marker(response)).toEqual({
+      pair: "nevada_session=1",
+      attrs: [
+        "path=/",
+        `max-age=${REFRESH_LIFETIME}`,
+        "httponly",
+        "samesite=lax",
+      ],
+    });
+  });
+
+  it("Given: a successful refresh When: cookies rotate Then: nevada_session=1 is renewed with the new refresh expiry", async () => {
+    fetchMock.mockResolvedValue(backendOk({ ...tokens }));
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(200);
+    expect(marker(response)).toEqual({
+      pair: "nevada_session=1",
+      attrs: [
+        "path=/",
+        `max-age=${REFRESH_LIFETIME}`,
+        "httponly",
+        "samesite=lax",
+      ],
+    });
+  });
+
+  it.each([401, 403])(
+    "Given: the backend rejects the refresh with %i When: refreshing Then: the marker is cleared with the auth cookies",
+    async (status) => {
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ success: false }), {
+          status,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+
+      const response = await refresh(postTo("/api/auth/refresh"));
+
+      expect(response.status).toBe(status);
+      expect(marker(response)).toEqual({
+        pair: "nevada_session=",
+        attrs: ["path=/", "max-age=0", "httponly", "samesite=lax"],
+      });
+    },
+  );
+
+  it("Given: no refresh cookie When: refreshing Then: 401 and the marker is cleared with the auth cookies, so /login cannot bounce back to /dashboard", async () => {
+    mockGetRefreshToken.mockResolvedValue(undefined);
+
+    const response = await refresh(postTo("/api/auth/refresh"));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      success: false,
+      message: "No refresh token",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(setCookieSummary(response)).toEqual([
+      "nevada_access_token|/|cleared|",
+      "nevada_refresh_token|/api/auth|cleared|",
+      "nevada_refresh_token|/|cleared|",
+      "nevada_session|/|cleared|",
+    ]);
+  });
+
+  it("Given: a logout When: cookies are cleared Then: the marker is cleared too", async () => {
+    const response = await logout(postTo("/api/auth/logout"));
+
+    expect(response.status).toBe(200);
+    expect(marker(response)?.pair).toBe("nevada_session=");
+    expect(marker(response)?.attrs).toContain("max-age=0");
+  });
+
+  it.each([
+    [
+      "503 (backend 500)",
+      () => fetchMock.mockResolvedValue(new Response("oops", { status: 500 })),
+      503,
+    ],
+    [
+      "409 (rotated by another tab)",
+      () =>
+        fetchMock.mockResolvedValue(
+          new Response(JSON.stringify({ success: false }), {
+            status: 409,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      409,
+    ],
+    [
+      "504 (upstream timeout)",
+      () => {
+        mockEnv.API_PROXY_TIMEOUT_MS = 20;
+        fetchMock.mockImplementation(hangingBackend);
+      },
+      504,
+    ],
+  ])(
+    "Given: a transient refresh failure %s When: refreshing Then: no Set-Cookie, so the marker stays",
+    async (_label, arrange, status) => {
+      arrange();
+
+      const response = await refresh(postTo("/api/auth/refresh"));
+
+      expect(response.status).toBe(status);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    },
+  );
+
+  it("Given: a login whose backend response lacks the refresh expiry When: logging in Then: 502 and no marker", async () => {
+    const { refreshTokenExpiresAt: _r, ...withoutRefreshExpiry } = tokens;
+    fetchMock.mockResolvedValue(backendOk(withoutRefreshExpiry));
+
+    const response = await login(loginRequest());
+
+    expect(response.status).toBe(502);
+    expect(marker(response)).toBeUndefined();
   });
 });

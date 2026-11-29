@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { SESSION_MARKER_COOKIE } from "@/app/api/auth/session-marker";
 
 const ACCESS_TOKEN_COOKIE = "nevada_access_token";
 const REFRESH_TOKEN_COOKIE = "nevada_refresh_token";
@@ -9,6 +10,8 @@ const ACCESS_TOKEN_PATH = "/";
 const REFRESH_TOKEN_PATH = "/api/auth";
 /** Older sessions stored the refresh token on `/`; it is cleared on sight. */
 const LEGACY_REFRESH_TOKEN_PATH = "/";
+/** The session marker is read by the route guard on every page request. */
+const SESSION_MARKER_PATH = "/";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -94,9 +97,23 @@ export function setAuthCookies(
     "set-cookie",
     serializeCookie(REFRESH_TOKEN_COOKIE, "", LEGACY_REFRESH_TOKEN_PATH, 0),
   );
+  // No credential: lets the route guard know a refresh session exists while
+  // the access cookie has expired (the refresh cookie is not sent to pages).
+  headers.append(
+    "set-cookie",
+    serializeCookie(
+      SESSION_MARKER_COOKIE,
+      "1",
+      SESSION_MARKER_PATH,
+      refreshMaxAge,
+    ),
+  );
 }
 
-/** Appends Set-Cookie lines that expire every auth cookie, legacy included. */
+/**
+ * Appends Set-Cookie lines that expire every auth cookie, legacy included,
+ * and the session marker.
+ */
 export function clearAuthCookies(headers: Headers): void {
   headers.append(
     "set-cookie",
@@ -109,6 +126,10 @@ export function clearAuthCookies(headers: Headers): void {
   headers.append(
     "set-cookie",
     serializeCookie(REFRESH_TOKEN_COOKIE, "", LEGACY_REFRESH_TOKEN_PATH, 0),
+  );
+  headers.append(
+    "set-cookie",
+    serializeCookie(SESSION_MARKER_COOKIE, "", SESSION_MARKER_PATH, 0),
   );
 }
 

@@ -35,10 +35,14 @@ export async function POST(request: NextRequest) {
   try {
     const refreshToken = await getRefreshTokenFromCookie();
     if (!refreshToken) {
-      return NextResponse.json(
+      // No refresh session: clear the leftovers too, so a stale session
+      // marker cannot make the route guard bounce /login back to /dashboard.
+      const missing = NextResponse.json(
         { success: false, message: "No refresh token" },
         { status: 401 },
       );
+      clearAuthCookies(missing.headers);
+      return missing;
     }
 
     const organizationSlug =

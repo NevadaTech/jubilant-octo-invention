@@ -33,7 +33,7 @@ describe("auth cookies (NEV-173 refresh cookie path)", () => {
     vi.useRealTimers();
   });
 
-  it("Given: valid tokens When: setting the auth cookies Then: access on /, refresh on /api/auth and the legacy / refresh cookie is cleared", () => {
+  it("Given: valid tokens When: setting the auth cookies Then: access on /, refresh on /api/auth and the legacy / refresh cookie is cleared and the session marker lives on / until the refresh expiry (NEV-165)", () => {
     const headers = new Headers();
 
     setAuthCookies(
@@ -75,6 +75,16 @@ describe("auth cookies (NEV-173 refresh cookie path)", () => {
           samesite: "Lax",
         },
       },
+      {
+        name: "nevada_session",
+        value: "1",
+        attributes: {
+          path: "/",
+          "max-age": "604800",
+          httponly: true,
+          samesite: "Lax",
+        },
+      },
     ]);
   });
 
@@ -89,9 +99,11 @@ describe("auth cookies (NEV-173 refresh cookie path)", () => {
       "2029-12-31T00:00:00.000Z",
     );
 
-    const [access, refresh] = parseSetCookies(headers);
+    const [access, refresh, , marker] = parseSetCookies(headers);
     expect(access.attributes["max-age"]).toBe("1");
     expect(refresh.attributes["max-age"]).toBe("1");
+    expect(marker.name).toBe("nevada_session");
+    expect(marker.attributes["max-age"]).toBe("1");
   });
 
   it.each([
@@ -117,7 +129,7 @@ describe("auth cookies (NEV-173 refresh cookie path)", () => {
     },
   );
 
-  it("Given: a session When: clearing the auth cookies Then: access on /, refresh on /api/auth and the legacy / refresh cookie expire", () => {
+  it("Given: a session When: clearing the auth cookies Then: access on /, refresh on /api/auth and the legacy / refresh cookie and the session marker expire (NEV-165)", () => {
     const headers = new Headers();
 
     clearAuthCookies(headers);
@@ -134,6 +146,7 @@ describe("auth cookies (NEV-173 refresh cookie path)", () => {
       ["nevada_access_token", "", "/", "0", true],
       ["nevada_refresh_token", "", "/api/auth", "0", true],
       ["nevada_refresh_token", "", "/", "0", true],
+      ["nevada_session", "", "/", "0", true],
     ]);
   });
 });
@@ -160,7 +173,8 @@ describe("auth cookies in production", () => {
     mod.clearAuthCookies(headers);
 
     const cookies = parseSetCookies(headers);
-    expect(cookies).toHaveLength(6);
+    expect(cookies).toHaveLength(8);
+    expect(cookies.filter((c) => c.name === "nevada_session")).toHaveLength(2);
     expect(cookies.every((c) => c.attributes.secure === true)).toBe(true);
   });
 });

@@ -99,6 +99,7 @@ npm run dev
 
 - `nevada_access_token`: HttpOnly, `path: "/"` (la leen el proxy, `server-fetch.ts` y las páginas)
 - `nevada_refresh_token`: HttpOnly, `path: "/api/auth"`; el navegador solo la envía a las rutas BFF de auth. Al crearla o borrarla también se borra cualquier copia antigua con `path: "/"`
+- `nevada_session`: marcador de sesión (`1`), HttpOnly, `path: "/"`, sin credencial; dura lo mismo que el refresh token y se crea y borra junto con las cookies de auth. `src/proxy.ts` deja pasar una ruta protegida si hay access token **o** este marcador, y el cliente renueva la sesión al hidratar
 - Login valida la respuesta del backend (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) antes de crear cookies; si falta algo responde **502** `{ "success": false, "message": "Invalid authentication response" }` sin cookies. Los errores de login solo devuelven `success`, `message`, `error` y `statusCode` del backend
 - Los nombres de las cookies están fijos en el código; no hay variables de entorno para ellos (`NEXT_PUBLIC_AUTH_COOKIE_NAME` y `NEXT_PUBLIC_REFRESH_COOKIE_NAME` se eliminaron por no usarse)
 - El navegador solo recibe del login `accessTokenExpiresAt` y el usuario (incluido `orgId`, que usa el toggle de multi-company); nunca los tokens

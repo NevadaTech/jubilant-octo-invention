@@ -205,7 +205,7 @@ const apiClient = new AxiosHttpClient();
 
 **BFF API proxy** (`src/app/api/proxy/[...path]/route.ts`, core in `src/shared/infrastructure/http/api-proxy.ts`): `/api/proxy/<path>` reads the HttpOnly `nevada_access_token` cookie and forwards the request to `${NEXT_PUBLIC_API_URL}/<path>` (the validated `env.NEXT_PUBLIC_API_URL` from `src/config/env.ts`, also used by the BFF auth routes and `server-fetch.ts`) with `Authorization: Bearer <token>`. Only allow-listed headers are forwarded (`Accept`, `Accept-Language`, `Content-Type`, `X-Organization-Slug`, `X-Organization-ID`, `X-User-ID`, `X-API-Version`); the backend status, body, `Content-Type` and `Content-Disposition` are returned, and every proxy response carries `Cache-Control: private, no-store` (the backend value is ignored; the immutable static-asset rule in `vercel.json` excludes `/api/`). It responds 403 to POST/PUT/PATCH/DELETE without a same-origin `Origin` header (CSRF), 400 to unsafe paths, 401 when the cookie is missing and 502 when the backend is unreachable. A backend redirect (300/301/302/303/307/308) answers 502 `{ success: false, message: "Unexpected upstream redirect" }` and its `Location` is never forwarded. The backend call aborts after the server-only `API_PROXY_TIMEOUT_MS` (default 30000) or, for `reports/...` paths, `API_PROXY_EXPORT_TIMEOUT_MS` (default 55000, below the route's 60 s `maxDuration`), answering 504 `{ success: false, message: "Upstream timeout" }`. Server components keep using `server-fetch.ts`, which reads the cookie directly. When the server-only `BFF_SHARED_SECRET` is set, the proxy and the BFF auth routes also send `X-Client-IP` (from the platform `x-forwarded-for`/`x-real-ip`) and `X-BFF-Secret`, so the backend rate-limits by the real user IP instead of the Vercel egress IP; browser-supplied copies of those headers are never forwarded.
 
-**BFF auth routes** (`src/app/api/auth/{login,refresh,logout}`, guards in `src/app/api/auth/request-guards.ts`): all three answer 403 without a same-origin `Origin` header, without calling the backend or touching cookies. Login also answers 415 unless `Content-Type` is `application/json` (blocks form-based login CSRF) and 400 when the body fails validation (organization slug without control characters, email shape, non-empty password). Login validates the backend success payload (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) before setting cookies and otherwise answers 502 `{ success: false, message: "Invalid authentication response" }` without cookies; a backend login error is returned with its status but only its `success`, `message`, `error` and `statusCode` fields. The three routes abort the backend call after `API_PROXY_TIMEOUT_MS` and answer 504 `{ success: false, message: "Upstream timeout" }`: a refresh timeout keeps the cookies (the browser treats it as transient, like 503) and a logout timeout still clears them. Refresh clears the cookies only when the backend answers 401/403; rate limits, 5xx, network errors and non-JSON bodies answer 503 and keep the session. A backend 409 `refresh_token_rotated` (another tab rotated the token within the backend grace window) answers 409 and keeps the cookies. In the browser every refresh goes through `refreshSession()` (`src/modules/authentication/infrastructure/services/session-refresh.ts`), used by both the axios client and `hydrate`: concurrent callers in a tab share one request and the Web Locks API (`nevada-auth-refresh`) serializes refreshes across tabs; a 409 replays the original request.
+**BFF auth routes** (`src/app/api/auth/{login,refresh,logout}`, guards in `src/app/api/auth/request-guards.ts`): all three answer 403 without a same-origin `Origin` header, without calling the backend or touching cookies. Login also answers 415 unless `Content-Type` is `application/json` (blocks form-based login CSRF) and 400 when the body fails validation (organization slug without control characters, email shape, non-empty password). Login validates the backend success payload (`accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`) before setting cookies and otherwise answers 502 `{ success: false, message: "Invalid authentication response" }` without cookies; a backend login error is returned with its status but only its `success`, `message`, `error` and `statusCode` fields. The three routes abort the backend call after `API_PROXY_TIMEOUT_MS` and answer 504 `{ success: false, message: "Upstream timeout" }`: a refresh timeout keeps the cookies (the browser treats it as transient, like 503) and a logout timeout still clears them. Refresh clears the cookies (session marker included) only when the backend answers 401/403 or the request carries no refresh cookie (401 `No refresh token`); rate limits, 5xx, network errors and non-JSON bodies answer 503 and keep the session. A backend 409 `refresh_token_rotated` (another tab rotated the token within the backend grace window) answers 409 and keeps the cookies. In the browser every refresh goes through `refreshSession()` (`src/modules/authentication/infrastructure/services/session-refresh.ts`), used by both the axios client and `hydrate`: concurrent callers in a tab share one request and the Web Locks API (`nevada-auth-refresh`) serializes refreshes across tabs; a 409 replays the original request.
 
 Uploads (imports, product images) are limited to 4 MB in the frontend because Vercel caps function request bodies at ~4.5 MB.
 
@@ -327,6 +327,8 @@ const createProduct = useMutation({
 5. isHydrated = true (unblocks routes)
 ```
 
+If the stored expiry is expired (or missing) but a stored user exists, `hydrate` calls the shared `refreshSession()` instead of logging out: `refreshed`/`rotated` keep the user authenticated, `expired` clears the session (logged out), and `unavailable` keeps the user logged in so the next 401 retries the refresh. Without a stored user it stays logged out without refreshing.
+
 ### Automatic Token Renewal (on 401)
 
 ```
@@ -367,6 +369,7 @@ class TokenService {
 Token storage:
 
 - **HttpOnly cookies**: access and refresh tokens, set by the BFF routes. The access token (`nevada_access_token`, `path: "/"`) is read server-side by the API proxy, `server-fetch.ts` and the Next.js `proxy.ts`; the refresh token (`nevada_refresh_token`, `path: "/api/auth"`) is only sent to the BFF auth routes. Setting or clearing it also clears any legacy `path: "/"` copy
+- **Session marker** (`nevada_session=1`, HttpOnly, `Secure` in production, `SameSite=Lax`, `path: "/"`): carries no credential; it only tells `proxy.ts` that a refresh session exists, since the refresh cookie is never sent to page routes. It lives as long as the refresh token and is set and cleared together with the auth cookies (login, successful refresh, logout, a refresh rejected with 401/403 or sent without a refresh cookie); transient refresh failures (503/504/409) leave it untouched
 - **localStorage**: only user, organization and token expiry -- never a token (a legacy `nevada_access_token` key is purged)
 
 ---
@@ -557,11 +560,14 @@ Next.js 16 renamed `middleware.ts` to `proxy.ts`:
 // src/proxy.ts
 export function proxy(request: NextRequest) {
   // 1. i18n handling (next-intl)
-  // 2. Token verification in cookies for protected routes
+  // 2. Session check in cookies for protected routes
   // 3. Redirect to /login if not authenticated
   // 4. Redirect to /dashboard if already authenticated and going to /login
+  // 5. Redirect to /change-password while nevada_must_change_pwd=1
 }
 ```
+
+A request counts as authenticated when it carries the `nevada_access_token` cookie **or** the session marker `nevada_session=1`. The marker lets a user whose access cookie expired (while the refresh session is still valid) through to the page, where `hydrate` or the next 401 refreshes the session; with neither cookie a protected route redirects to `/<locale>/login?callbackUrl=<path>`. The same rule drives the `/login` → `/dashboard` redirect. The guard never reads the refresh cookie and does not validate the JWT: the backend 401 seen by the API proxy is the authority.
 
 ### Route Structure
 

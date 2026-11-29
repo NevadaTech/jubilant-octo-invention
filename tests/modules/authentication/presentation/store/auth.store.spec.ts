@@ -3,34 +3,42 @@ import { User } from "@/modules/authentication/domain/entities/user";
 import { Session } from "@/modules/authentication/domain/value-objects/session";
 
 // Use vi.hoisted to avoid temporal dead zone with vi.mock hoisting
-const { mockAuthRepository, mockTokenService } = vi.hoisted(() => ({
-  mockAuthRepository: {
-    login: vi.fn(),
-    logout: vi.fn(),
-    getCurrentUser: vi.fn(),
-    refreshToken: vi.fn(),
-  },
-  mockTokenService: {
-    hasValidSession: vi.fn(),
-    hasValidToken: vi.fn(),
-    isTokenAboutToExpire: vi.fn(),
-    clearSession: vi.fn(),
-    clearTokens: vi.fn(),
-    setUser: vi.fn(),
-    getUser: vi.fn(),
-    setExpiresAt: vi.fn(),
-    getOrganizationSlug: vi.fn(),
-    setOrganizationSlug: vi.fn(),
-    setOrganizationId: vi.fn(),
-    getAccessToken: vi.fn().mockReturnValue(null),
-    getRefreshToken: vi.fn().mockReturnValue(null),
-    setTokens: vi.fn(),
-  },
-}));
+const { mockAuthRepository, mockTokenService, mockRefreshSession } = vi.hoisted(
+  () => ({
+    mockRefreshSession: vi.fn(),
+    mockAuthRepository: {
+      login: vi.fn(),
+      logout: vi.fn(),
+      getCurrentUser: vi.fn(),
+      refreshToken: vi.fn(),
+    },
+    mockTokenService: {
+      hasValidSession: vi.fn(),
+      hasValidToken: vi.fn(),
+      isTokenAboutToExpire: vi.fn(),
+      clearSession: vi.fn(),
+      clearTokens: vi.fn(),
+      setUser: vi.fn(),
+      getUser: vi.fn(),
+      setExpiresAt: vi.fn(),
+      getOrganizationSlug: vi.fn(),
+      setOrganizationSlug: vi.fn(),
+      setOrganizationId: vi.fn(),
+      getAccessToken: vi.fn().mockReturnValue(null),
+      getRefreshToken: vi.fn().mockReturnValue(null),
+      setTokens: vi.fn(),
+    },
+  }),
+);
 
 vi.mock("@/config/di/container", () => ({
   getContainer: () => ({ authRepository: mockAuthRepository }),
 }));
+
+vi.mock(
+  "@/modules/authentication/infrastructure/services/session-refresh",
+  () => ({ refreshSession: mockRefreshSession }),
+);
 
 vi.mock(
   "@/modules/authentication/infrastructure/services/token.service",
@@ -42,6 +50,18 @@ vi.mock(
 import { useAuthStore } from "@/modules/authentication/presentation/store/auth.store";
 import { TokenService } from "@/modules/authentication/infrastructure/services/token.service";
 import { AuthApiError } from "@/modules/authentication/infrastructure/errors/auth-api.error";
+import { UserMapper } from "@/modules/authentication/infrastructure/mappers/user.mapper";
+import type { StoredUser } from "@/modules/authentication/infrastructure/services/token.service";
+
+const storedUser: StoredUser = {
+  id: "user-1",
+  email: "john@test.com",
+  username: "johndoe",
+  firstName: "John",
+  lastName: "Doe",
+  roles: ["ADMIN"],
+  permissions: ["PRODUCTS:READ"],
+};
 
 const { getState, setState } = useAuthStore;
 
@@ -243,6 +263,96 @@ describe("useAuthStore", () => {
       expect(state.isAuthenticated).toBe(true);
       expect(state.isHydrated).toBe(true);
       expect(state.isLoading).toBe(false);
+      expect(mockRefreshSession).not.toHaveBeenCalled();
+      expect(mockAuthRepository.refreshToken).not.toHaveBeenCalled();
+    });
+
+    describe("with an expired (or missing) stored expiry (NEV-165)", () => {
+      beforeEach(() => {
+        mockTokenService.hasValidSession.mockReturnValue(false);
+      });
+
+      it("Given: no stored user When: hydrating Then: logged out without refreshing (unchanged)", async () => {
+        mockTokenService.getUser.mockReturnValue(null);
+
+        await getState().hydrate();
+
+        expect(mockRefreshSession).not.toHaveBeenCalled();
+        expect(getState()).toMatchObject({
+          user: null,
+          isAuthenticated: false,
+          isHydrated: true,
+          isLoading: false,
+        });
+      });
+
+      it("Given: a stored user When: the shared refresh succeeds Then: authenticated with the stored user as refreshed", async () => {
+        const refreshedUser = { ...storedUser, firstName: "Johnny" };
+        mockTokenService.getUser
+          .mockReturnValueOnce(storedUser)
+          .mockReturnValue(refreshedUser);
+        mockRefreshSession.mockResolvedValue("refreshed");
+
+        await getState().hydrate();
+
+        expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+        expect(mockAuthRepository.refreshToken).not.toHaveBeenCalled();
+        expect(TokenService.clearSession).not.toHaveBeenCalled();
+        expect(getState()).toMatchObject({
+          user: UserMapper.toDomain(refreshedUser),
+          isAuthenticated: true,
+          isHydrated: true,
+          isLoading: false,
+        });
+      });
+
+      it("Given: a stored user When: another tab already rotated the token Then: authenticated", async () => {
+        mockTokenService.getUser.mockReturnValue(storedUser);
+        mockRefreshSession.mockResolvedValue("rotated");
+
+        await getState().hydrate();
+
+        expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+        expect(TokenService.clearSession).not.toHaveBeenCalled();
+        expect(getState()).toMatchObject({
+          user: UserMapper.toDomain(storedUser),
+          isAuthenticated: true,
+          isHydrated: true,
+          isLoading: false,
+        });
+      });
+
+      it("Given: a stored user When: the refresh session is over (expired) Then: the session is cleared and logged out", async () => {
+        mockTokenService.getUser.mockReturnValue(storedUser);
+        mockRefreshSession.mockResolvedValue("expired");
+
+        await getState().hydrate();
+
+        expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+        expect(TokenService.clearSession).toHaveBeenCalledTimes(1);
+        expect(getState()).toMatchObject({
+          user: null,
+          isAuthenticated: false,
+          isHydrated: true,
+          isLoading: false,
+        });
+      });
+
+      it("Given: a stored user When: the refresh is temporarily unavailable Then: stays logged in with the stored user (the next 401 retries)", async () => {
+        mockTokenService.getUser.mockReturnValue(storedUser);
+        mockRefreshSession.mockResolvedValue("unavailable");
+
+        await getState().hydrate();
+
+        expect(mockRefreshSession).toHaveBeenCalledTimes(1);
+        expect(TokenService.clearSession).not.toHaveBeenCalled();
+        expect(getState()).toMatchObject({
+          user: UserMapper.toDomain(storedUser),
+          isAuthenticated: true,
+          isHydrated: true,
+          isLoading: false,
+        });
+      });
     });
 
     it("Given: session about to expire When: hydrating Then: should refresh via BFF before fetching user", async () => {
@@ -264,7 +374,11 @@ describe("useAuthStore", () => {
       mockTokenService.hasValidSession.mockReturnValue(true);
       mockTokenService.isTokenAboutToExpire.mockReturnValue(true);
       mockAuthRepository.refreshToken.mockRejectedValue(
-        new AuthApiError("Token refresh temporarily unavailable", "serverError", 503),
+        new AuthApiError(
+          "Token refresh temporarily unavailable",
+          "serverError",
+          503,
+        ),
       );
       mockAuthRepository.getCurrentUser.mockResolvedValue(user);
 
