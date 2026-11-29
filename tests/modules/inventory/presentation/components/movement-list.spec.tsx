@@ -36,6 +36,17 @@ let mockQueryState: {
   isError: boolean;
 } = { data: undefined, isLoading: false, isError: false };
 
+vi.mock(
+  "@/modules/inventory/presentation/components/movements/use-duplicate-as-draft-action",
+  () => ({
+    useDuplicateAsDraftAction: (movement: { isVoid: boolean }) => ({
+      canDuplicate: movement.isVoid,
+      isPending: false,
+      duplicate: vi.fn(),
+    }),
+  }),
+);
+
 vi.mock("@/modules/inventory/presentation/hooks/use-movements", () => ({
   useMovements: () => mockQueryState,
   usePostMovement: () => ({ isPending: false, mutateAsync: vi.fn() }),

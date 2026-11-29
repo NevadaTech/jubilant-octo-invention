@@ -40,6 +40,18 @@ let mockVoidHook: {
   isPending: boolean;
 };
 
+const mockDuplicate = vi.fn();
+vi.mock(
+  "@/modules/inventory/presentation/components/movements/use-duplicate-as-draft-action",
+  () => ({
+    useDuplicateAsDraftAction: (movement: { isVoid: boolean }) => ({
+      canDuplicate: movement.isVoid,
+      isPending: false,
+      duplicate: mockDuplicate,
+    }),
+  }),
+);
+
 vi.mock("@/modules/inventory/presentation/hooks/use-movements", () => ({
   useMovement: () => mockMovementHook,
   usePostMovement: () => mockPostHook,
@@ -325,6 +337,34 @@ describe("MovementDetail", () => {
     // DRAFT shows edit + post buttons
     expect(screen.getByText("actions.edit")).toBeDefined();
     expect(screen.getByText("actions.post")).toBeDefined();
+  });
+
+  it("Given: VOID movement When: rendering Then: offers Duplicate as draft and runs it on click", () => {
+    mockMovementHook = {
+      data: makeMovement({ status: "VOID" }),
+      isLoading: false,
+      isError: false,
+    };
+
+    render(<MovementDetail movementId="mov-1" />);
+
+    const button = screen.getByText("actions.duplicateAsDraft");
+    fireEvent.click(button);
+    expect(mockDuplicate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("actions.void")).toBeNull();
+    expect(screen.queryByText("actions.post")).toBeNull();
+  });
+
+  it("Given: POSTED movement When: rendering Then: does not offer Duplicate as draft", () => {
+    mockMovementHook = {
+      data: makeMovement({ status: "POSTED" }),
+      isLoading: false,
+      isError: false,
+    };
+
+    render(<MovementDetail movementId="mov-1" />);
+
+    expect(screen.queryByText("actions.duplicateAsDraft")).toBeNull();
   });
 
   it("Given: POSTED movement When: rendering Then: should show void button and posted info", () => {

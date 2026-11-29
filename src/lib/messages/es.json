@@ -660,6 +660,7 @@
         "filter": "Filtrar",
         "post": "Confirmar",
         "void": "Anular",
+        "duplicateAsDraft": "Duplicar como borrador",
         "edit": "Editar",
         "delete": "Eliminar",
         "view": "Ver Detalles",
@@ -710,7 +711,10 @@
         "updated": "Movimiento actualizado exitosamente",
         "deleted": "Movimiento eliminado exitosamente",
         "posted": "Movimiento confirmado exitosamente",
-        "voided": "Movimiento anulado exitosamente"
+        "voided": "Movimiento anulado exitosamente",
+        "duplicated": "Borrador creado a partir del movimiento anulado",
+        "duplicatedNote": "Duplicado del movimiento anulado {reference}",
+        "duplicateOnlyVoid": "Solo se puede duplicar un movimiento anulado"
       },
       "toast": {
         "error": "Ocurrió un error. Inténtalo de nuevo."
