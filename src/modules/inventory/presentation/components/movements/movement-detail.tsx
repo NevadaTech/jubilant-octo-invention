@@ -16,7 +16,9 @@ import {
   Pencil,
   Loader2,
   Undo2,
+  Copy,
 } from "lucide-react";
+import { useDuplicateAsDraftAction } from "./use-duplicate-as-draft-action";
 import { Button } from "@/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/components/card";
 import { Skeleton } from "@/ui/components/skeleton";
@@ -52,6 +54,11 @@ export function MovementDetail({ movementId }: MovementDetailProps) {
   const { data: movement, isLoading, isError } = useMovement(movementId);
   const postMovement = usePostMovement();
   const voidMovement = useVoidMovement();
+  const duplicateAction = useDuplicateAsDraftAction({
+    id: movementId,
+    isVoid: movement?.isVoid ?? false,
+    type: movement?.type ?? "IN",
+  });
   const [postConfirm, setPostConfirm] = useState(false);
   const [voidConfirm, setVoidConfirm] = useState(false);
 
@@ -111,8 +118,12 @@ export function MovementDetail({ movementId }: MovementDetailProps) {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <PageHeader
-              title={movement.reference || movement.id.slice(0, 8).toUpperCase()}
-              description={t("detail.subtitle", { id: movement.id.slice(0, 8) })}
+              title={
+                movement.reference || movement.id.slice(0, 8).toUpperCase()
+              }
+              description={t("detail.subtitle", {
+                id: movement.id.slice(0, 8),
+              })}
             />
             <div className="flex flex-wrap items-center gap-2">
               <MovementTypeBadge type={movement.type} />
@@ -157,6 +168,21 @@ export function MovementDetail({ movementId }: MovementDetailProps) {
                   <XCircle className="mr-2 h-4 w-4" />
                 )}
                 {t("actions.void")}
+              </Button>
+            )}
+            {duplicateAction.canDuplicate && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={duplicateAction.duplicate}
+                disabled={duplicateAction.isPending}
+              >
+                {duplicateAction.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Copy className="mr-2 h-4 w-4" />
+                )}
+                {t("actions.duplicateAsDraft")}
               </Button>
             )}
           </div>

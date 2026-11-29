@@ -656,6 +656,7 @@
         "filter": "Filter",
         "post": "Post",
         "void": "Void",
+        "duplicateAsDraft": "Duplicate as draft",
         "edit": "Edit",
         "delete": "Delete",
         "view": "View Details",
@@ -706,7 +707,10 @@
         "updated": "Movement updated successfully",
         "deleted": "Movement deleted successfully",
         "posted": "Movement posted successfully",
-        "voided": "Movement voided successfully"
+        "voided": "Movement voided successfully",
+        "duplicated": "Draft created from the voided movement",
+        "duplicatedNote": "Duplicated from voided movement {reference}",
+        "duplicateOnlyVoid": "Only a voided movement can be duplicated"
       },
       "toast": {
         "error": "An error occurred. Please try again."

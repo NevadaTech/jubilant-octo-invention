@@ -112,6 +112,59 @@ export function usePostMovement() {
   });
 }
 
+/**
+ * "Duplicate as draft" for a voided movement: VOID is final (posting it again
+ * would hide why stock moved), so a correction is a new DRAFT with the same
+ * type, warehouse, contact, reference and lines, editable before posting. The
+ * voided movement is not touched; the draft's note records where it came from.
+ */
+export function useDuplicateMovementAsDraft() {
+  const queryClient = useQueryClient();
+  const t = useTranslations("inventory.movements");
+  const tErrors = useTranslations("apiErrors");
+
+  return useMutation({
+    mutationFn: async ({
+      movementId,
+      companyId,
+    }: {
+      movementId: string;
+      companyId: string;
+    }) => {
+      const repository = getContainer().movementRepository;
+      const source = await repository.findById(movementId);
+      if (!source?.isVoid) {
+        throw new Error(t("messages.duplicateOnlyVoid"));
+      }
+      const originNote = t("messages.duplicatedNote", {
+        reference: source.reference || source.id,
+      });
+      const dto: CreateStockMovementDto = {
+        companyId,
+        warehouseId: source.warehouseId,
+        type: source.type,
+        contactId: source.contactId ?? undefined,
+        reference: source.reference ?? undefined,
+        reason: source.reason ?? undefined,
+        note: source.note ? `${originNote}\n${source.note}` : originNote,
+        lines: source.lines.map((line) => ({
+          productId: line.productId,
+          quantity: line.quantity,
+          unitCost: line.unitCost ?? undefined,
+        })),
+      };
+      return repository.create(dto);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: movementKeys.lists() });
+      toast.success(t("messages.duplicated"));
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, tErrors));
+    },
+  });
+}
+
 export function useVoidMovement() {
   const queryClient = useQueryClient();
   const t = useTranslations("inventory.movements");
