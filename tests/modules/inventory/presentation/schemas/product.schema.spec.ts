@@ -209,14 +209,20 @@ describe("Product Schema", () => {
       expect(dto.unitOfMeasure).toBe("kg");
     });
 
-    it("Given: companyId defined but empty When: converting to DTO Then: should set to undefined", () => {
+    it("Given: companyId cleared (empty) When: converting to DTO Then: should keep the empty string so the backend unassigns the company", () => {
       const formData: UpdateProductFormData = {
         companyId: "",
       };
 
       const dto = toUpdateProductDto(formData);
 
-      expect(dto.companyId).toBeUndefined();
+      expect(dto.companyId).toBe("");
+    });
+
+    it("Given: companyId omitted When: converting to DTO Then: should not send it", () => {
+      const dto = toUpdateProductDto({ name: "Widget" });
+
+      expect(dto).not.toHaveProperty("companyId");
     });
 
     it("Given: companyId with value When: converting to DTO Then: should include it", () => {
