@@ -15,6 +15,7 @@ import {
 } from "@/modules/inventory/presentation/hooks";
 import { ProductFilters } from "./product-filters";
 import { ProductReferenceThumb } from "./product-reference-photo";
+import { ProductImageHoverPreview } from "./product-image-hover-preview";
 import {
   CatalogEmpty,
   CatalogStatus,
@@ -26,7 +27,10 @@ import type { Product } from "@/modules/inventory/domain/entities/product.entity
 import type { ProductFilters as ProductFiltersType } from "@/modules/inventory/application/dto/product.dto";
 import { useCompanyStore } from "@/modules/companies/infrastructure/store/company.store";
 
-function productTone(product: Product): { tone: CatalogTone; key: "active" | "inactive" | "lowStock" } {
+function productTone(product: Product): {
+  tone: CatalogTone;
+  key: "active" | "inactive" | "lowStock";
+} {
   if (!product.isActive) return { tone: "muted", key: "inactive" };
   if (product.minStock > 0 && product.totalStock <= product.minStock) {
     return { tone: "warning", key: "lowStock" };
@@ -82,15 +86,20 @@ function ProductCard({ product }: { product: Product }) {
             imageUrl={product.imageUrl}
           />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-foreground">{product.name}</p>
+            <p className="truncate font-semibold text-foreground">
+              {product.name}
+            </p>
             <p className="font-mono text-sm text-foreground">{product.sku}</p>
           </div>
         </div>
-        <CatalogStatus tone={status.tone}>{t(`status.${status.key}`)}</CatalogStatus>
+        <CatalogStatus tone={status.tone}>
+          {t(`status.${status.key}`)}
+        </CatalogStatus>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        {product.sku} · {formatCurrency(product.price)} · {product.brandName || "—"} ·{" "}
-        {categoryLabel(product)} · {t("fields.stock").toLowerCase()} {product.totalStock}
+        {product.sku} · {formatCurrency(product.price)} ·{" "}
+        {product.brandName || "—"} · {categoryLabel(product)} ·{" "}
+        {t("fields.stock").toLowerCase()} {product.totalStock}
       </p>
       <div className="mt-3">
         <ProductActions product={product} />
@@ -112,23 +121,37 @@ function ProductRow({ product }: { product: Product }) {
         ) : null}
       </td>
       <td className="px-3 py-3 text-sm text-foreground">
-        <Link
-          href={`/dashboard/inventory/products/${product.id}`}
-          className="font-medium hover:underline"
+        <ProductImageHoverPreview
+          productId={product.id}
+          productName={product.name}
+          imageUrl={product.imageUrl}
         >
-          {product.name}
-        </Link>
+          <Link
+            href={`/dashboard/inventory/products/${product.id}`}
+            className="font-medium hover:underline"
+          >
+            {product.name}
+          </Link>
+        </ProductImageHoverPreview>
       </td>
-      <td className="px-3 py-3 text-sm text-foreground">{product.brandName || "—"}</td>
-      <td className="px-3 py-3 text-sm text-foreground">{categoryLabel(product)}</td>
-      <td className="px-3 py-3 text-sm text-foreground">{product.totalStock}</td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {product.brandName || "—"}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {categoryLabel(product)}
+      </td>
+      <td className="px-3 py-3 text-sm text-foreground">
+        {product.totalStock}
+      </td>
       <td className="px-3 py-3 text-sm text-foreground">
         {product.price == null || product.price === 0
           ? "N/A"
           : formatCurrency(product.price)}
       </td>
       <td className="px-3 py-3">
-        <CatalogStatus tone={status.tone}>{t(`status.${status.key}`)}</CatalogStatus>
+        <CatalogStatus tone={status.tone}>
+          {t(`status.${status.key}`)}
+        </CatalogStatus>
       </td>
       <td className="px-3 py-3">
         <ProductActions product={product} />
@@ -161,7 +184,9 @@ function EmptyState() {
         description={t("empty.description")}
         action={
           <Button asChild>
-            <Link href="/dashboard/inventory/products/new">{t("actions.new")}</Link>
+            <Link href="/dashboard/inventory/products/new">
+              {t("actions.new")}
+            </Link>
           </Button>
         }
       />
@@ -241,7 +266,9 @@ export function ProductList() {
         description={t("description")}
         action={
           <Button asChild>
-            <Link href="/dashboard/inventory/products/new">{t("actions.new")}</Link>
+            <Link href="/dashboard/inventory/products/new">
+              {t("actions.new")}
+            </Link>
           </Button>
         }
       />
