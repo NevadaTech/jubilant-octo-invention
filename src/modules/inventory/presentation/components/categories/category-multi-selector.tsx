@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, ChevronDown } from "lucide-react";
+import { X, ChevronDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/ui/components/badge";
 import { Button } from "@/ui/components/button";
@@ -20,6 +20,7 @@ export function CategoryMultiSelector({
 }: CategoryMultiSelectorProps) {
   const t = useTranslations("inventory.categories");
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const { data, isLoading } = useCategories({
     limit: 100,
     statuses: ["ACTIVE"],
@@ -28,6 +29,15 @@ export function CategoryMultiSelector({
   const allCategories = data?.data ?? [];
   const selected = allCategories.filter((c) => value.includes(c.id));
   const available = allCategories.filter((c) => !value.includes(c.id));
+  const term = search.trim().toLowerCase();
+  const filtered = term
+    ? available.filter((c) => c.name.toLowerCase().includes(term))
+    : available;
+
+  const close = () => {
+    setOpen(false);
+    setSearch("");
+  };
 
   const handleRemove = (id: string) => {
     onChange(value.filter((v) => v !== id));
@@ -35,7 +45,7 @@ export function CategoryMultiSelector({
 
   const handleAdd = (id: string) => {
     onChange([...value, id]);
-    setOpen(false);
+    close();
   };
 
   return (
@@ -70,7 +80,7 @@ export function CategoryMultiSelector({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => (open ? close() : setOpen(true))}
             disabled={isLoading}
             className="gap-1.5"
           >
@@ -79,9 +89,24 @@ export function CategoryMultiSelector({
           </Button>
 
           {open && (
-            <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-md border border-border bg-popover shadow-md">
+            <div className="absolute left-0 top-full z-50 mt-1 w-56 rounded-md border border-border bg-popover shadow-md">
+              <div className="flex items-center border-b px-2">
+                <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                <input
+                  autoFocus
+                  className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  placeholder={t("selector.search")}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              {filtered.length === 0 && (
+                <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+                  {t("selector.empty")}
+                </p>
+              )}
               <ul className="max-h-48 overflow-y-auto py-1">
-                {available.map((cat) => (
+                {filtered.map((cat) => (
                   <li key={cat.id}>
                     <button
                       type="button"
@@ -97,12 +122,7 @@ export function CategoryMultiSelector({
           )}
 
           {/* Click-away overlay */}
-          {open && (
-            <div
-              className="fixed inset-0 z-40"
-              onClick={() => setOpen(false)}
-            />
-          )}
+          {open && <div className="fixed inset-0 z-40" onClick={close} />}
         </div>
       )}
     </div>

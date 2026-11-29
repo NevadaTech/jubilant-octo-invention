@@ -89,4 +89,28 @@ describe("CategoryMultiSelector", () => {
     // No add button should be rendered when disabled
     expect(screen.queryByText("selector.add")).not.toBeInTheDocument();
   });
+
+  it("Given: dropdown is open When: typing in the search box Then: only matching categories are listed", () => {
+    render(<CategoryMultiSelector value={[]} onChange={mockOnChange} />);
+    fireEvent.click(screen.getByText("selector.add"));
+
+    fireEvent.change(screen.getByPlaceholderText("selector.search"), {
+      target: { value: "clo" },
+    });
+
+    expect(screen.getByText("Clothing")).toBeInTheDocument();
+    expect(screen.queryByText("Food")).not.toBeInTheDocument();
+    expect(screen.queryByText("Electronics")).not.toBeInTheDocument();
+  });
+
+  it("Given: a search with no match When: typing Then: shows the empty message", () => {
+    render(<CategoryMultiSelector value={[]} onChange={mockOnChange} />);
+    fireEvent.click(screen.getByText("selector.add"));
+
+    fireEvent.change(screen.getByPlaceholderText("selector.search"), {
+      target: { value: "zzz" },
+    });
+
+    expect(screen.getByText("selector.empty")).toBeInTheDocument();
+  });
 });
