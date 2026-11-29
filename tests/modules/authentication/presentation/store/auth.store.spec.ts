@@ -219,22 +219,52 @@ describe("useAuthStore", () => {
   });
 
   describe("forceLogout", () => {
-    it("Given: authenticated user When: forceLogout called Then: should clear session and state without backend call", () => {
+    it("Given: authenticated user When: forceLogout called Then: should clear local state at once and the server cookies through the BFF logout", async () => {
       setState({
         user: createTestUser(),
         isAuthenticated: true,
         isHydrated: true,
       });
+      let finishLogout!: () => void;
+      mockAuthRepository.logout.mockReturnValue(
+        new Promise<void>((resolve) => (finishLogout = resolve)),
+      );
 
-      getState().forceLogout();
+      const pending = getState().forceLogout();
 
+      // Local state is cleared synchronously, before the BFF answers
       expect(TokenService.clearSession).toHaveBeenCalled();
-      expect(mockAuthRepository.logout).not.toHaveBeenCalled();
+      expect(getState().isAuthenticated).toBe(false);
+      // The BFF logout clears the access, refresh and nevada_session cookies (NEV-165:
+      // otherwise the session marker sends the user straight back to the dashboard)
+      expect(mockAuthRepository.logout).toHaveBeenCalledTimes(1);
+
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      finishLogout();
+      await pending;
+      expect(settled).toBe(true);
       const state = getState();
       expect(state.user).toBeNull();
       expect(state.isAuthenticated).toBe(false);
       expect(state.isLoading).toBe(false);
       expect(state.error).toBeNull();
+    });
+
+    it("Given: the BFF logout fails When: forceLogout called Then: should still resolve with the local session cleared", async () => {
+      setState({
+        user: createTestUser(),
+        isAuthenticated: true,
+        isHydrated: true,
+      });
+      mockAuthRepository.logout.mockRejectedValue(new Error("offline"));
+
+      await expect(getState().forceLogout()).resolves.toBeUndefined();
+
+      expect(TokenService.clearSession).toHaveBeenCalled();
+      expect(getState().isAuthenticated).toBe(false);
     });
   });
 

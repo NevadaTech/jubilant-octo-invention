@@ -11,6 +11,7 @@ import { ContainerProvider } from "@/config/di/provider";
 import { useAuthStore } from "@/modules/authentication/presentation/store/auth.store";
 import { useIdleTimeout } from "@/shared/presentation/hooks/use-idle-timeout";
 import { SessionTimeoutDialog } from "@/shared/presentation/components/session-timeout-dialog";
+import { endExpiredSession } from "@/modules/authentication/presentation/session-expiry";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -33,13 +34,15 @@ function AuthHydration({ children }: { children: ReactNode }) {
     if (isHandlingExpiryRef.current) return;
     isHandlingExpiryRef.current = true;
 
-    forceLogout();
-    toast.error(t("sessionExpired"));
-    router.replace("/login");
-
-    setTimeout(() => {
-      isHandlingExpiryRef.current = false;
-    }, 3000);
+    void endExpiredSession({
+      forceLogout,
+      notify: () => toast.error(t("sessionExpired")),
+      navigateToLogin: () => router.replace("/login"),
+    }).finally(() => {
+      setTimeout(() => {
+        isHandlingExpiryRef.current = false;
+      }, 3000);
+    });
   }, [forceLogout, router, t]);
 
   useEffect(() => {

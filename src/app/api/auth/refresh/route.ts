@@ -64,7 +64,14 @@ export async function POST(request: NextRequest) {
     });
 
     if (SESSION_ENDING_STATUSES.has(response.status)) {
-      const result = await response.json().catch(() => ({ success: false }));
+      const body: Record<string, unknown> = await response
+        .json()
+        .catch(() => ({}));
+      // Same whitelist as login: never forward backend internals (stack, details)
+      const result: Record<string, unknown> = { success: false };
+      for (const key of ["message", "error", "statusCode"] as const) {
+        if (body?.[key] !== undefined) result[key] = body[key];
+      }
       const ended = NextResponse.json(result, { status: response.status });
       clearAuthCookies(ended.headers);
       return ended;

@@ -999,3 +999,57 @@ describe("BFF auth routes keep the session marker cookie in step with the sessio
     expect(marker(response)).toBeUndefined();
   });
 });
+
+describe("BFF refresh never forwards backend error internals (verify follow-up)", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+    mockGetRefreshToken.mockResolvedValue("old-refresh");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([401, 403])(
+    "Given: the backend rejects the refresh with %i and internal fields When: refreshing Then: only whitelisted fields reach the browser and the session ends",
+    async (status) => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            success: false,
+            message: "token_blacklisted",
+            error: "Unauthorized",
+            statusCode: status,
+            stack: "LEAK",
+            details: { jti: "secret" },
+          }),
+          { status, headers: { "content-type": "application/json" } },
+        ),
+      );
+
+      const response = await refresh(
+        new NextRequest(`${APP_ORIGIN}/api/auth/refresh`, {
+          method: "POST",
+          headers: sameOrigin,
+        }),
+      );
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({
+        success: false,
+        message: "token_blacklisted",
+        error: "Unauthorized",
+        statusCode: status,
+      });
+      const cleared = response.headers
+        .getSetCookie()
+        .filter((line) => line.includes("Max-Age=0"));
+      expect(cleared.some((line) => line.startsWith("nevada_session="))).toBe(
+        true,
+      );
+    },
+  );
+});

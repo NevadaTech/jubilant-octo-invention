@@ -19,7 +19,7 @@ interface AuthState {
 interface AuthActions {
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
-  forceLogout: () => void;
+  forceLogout: () => Promise<void>;
   hydrate: () => Promise<void>;
   setHydrated: (hydrated: boolean) => void;
   clearError: () => void;
@@ -81,8 +81,14 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      forceLogout: () => {
-        // Immediate cleanup without backend call (session already expired)
+      forceLogout: async () => {
+        // Start the BFF logout first: it reads the org slug before the local
+        // session is cleared, and it clears the access, refresh and
+        // nevada_session cookies. Without it the session marker lets the
+        // route guard send the user back to the dashboard (NEV-165).
+        const serverLogout = authRepository.logout().catch(() => undefined);
+
+        // Local state is cleared at once, without waiting for the network
         TokenService.clearSession();
         set({
           user: null,
@@ -90,6 +96,8 @@ export const useAuthStore = create<AuthStore>()(
           isLoading: false,
           error: null,
         });
+
+        await serverLogout;
       },
 
       hydrate: async () => {
