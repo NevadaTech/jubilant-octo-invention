@@ -30,6 +30,7 @@ import { CompanySelector } from "@/modules/companies/presentation/components/com
 import { BrandSelector } from "@/modules/brands/presentation/components/brand-selector";
 import { ProductReferencePhoto } from "./product-reference-photo";
 import { useOrgSettings } from "@/shared/presentation/hooks/use-org-settings";
+import { useCompanyStore } from "@/modules/companies/infrastructure/store/company.store";
 
 interface ProductFormPageProps {
   productId?: string;
@@ -40,6 +41,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
   const tCommon = useTranslations("common");
   const router = useRouter();
   const { multiCompanyEnabled } = useOrgSettings();
+  const activeCompanyId = useCompanyStore((s) => s.selectedCompanyId);
   const isEditing = Boolean(productId);
 
   const { data: existingProduct, isLoading: isLoadingProduct } = useProduct(
@@ -56,6 +58,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     watch,
     formState: { errors },
   } = useForm<CreateProductFormData>({
@@ -67,11 +70,18 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
       unitOfMeasure: "unit",
       price: 0,
       categoryIds: [],
-      companyId: undefined,
+      companyId: "",
       brandId: "",
       barcode: "",
     },
   });
+
+  // New products start in the active company (still editable), so they are
+  // tracked per company without relying on someone picking it.
+  useEffect(() => {
+    if (isEditing || !multiCompanyEnabled || !activeCompanyId) return;
+    if (!getValues("companyId")) setValue("companyId", activeCompanyId);
+  }, [isEditing, multiCompanyEnabled, activeCompanyId, getValues, setValue]);
 
   const selectedCategoryIds = watch("categoryIds");
 
@@ -85,7 +95,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
         unitOfMeasure: existingProduct.unitOfMeasure,
         price: existingProduct.price,
         categoryIds: existingProduct.categories.map((c) => c.id),
-        companyId: existingProduct.companyId || undefined,
+        companyId: existingProduct.companyId || "",
         brandId: existingProduct.brandId || "",
         barcode: existingProduct.barcode || "",
       });
@@ -230,7 +240,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                 <Label>{t("fields.company")}</Label>
                 <CompanySelector
                   value={watch("companyId")}
-                  onChange={(v) => setValue("companyId", v)}
+                  onChange={(v) => setValue("companyId", v ?? "")}
                   allowClear
                 />
               </FormField>

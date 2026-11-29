@@ -22,7 +22,8 @@ function signedProductImageUrl(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
   const record = body as { data?: { url?: unknown }; url?: unknown };
   const nested = record.data?.url;
-  if (typeof nested === "string" && nested.startsWith("https://")) return nested;
+  if (typeof nested === "string" && nested.startsWith("https://"))
+    return nested;
   if (typeof record.url === "string" && record.url.startsWith("https://")) {
     return record.url;
   }
@@ -118,8 +119,8 @@ function toUpdateApiDto(data: UpdateProductDto): UpdateProductApiDto {
   if (data.isActive !== undefined) {
     dto.status = data.isActive ? "ACTIVE" : "INACTIVE";
   }
-  if (data.companyId !== undefined) dto.companyId = data.companyId || undefined;
-  // Empty string is meaningful: it tells the backend to unset the brand.
+  // Empty string is meaningful: it tells the backend to unset the company/brand.
+  if (data.companyId !== undefined) dto.companyId = data.companyId;
   if (data.brandId !== undefined) dto.brandId = data.brandId;
   if (data.barcode !== undefined) dto.barcode = data.barcode || undefined;
 

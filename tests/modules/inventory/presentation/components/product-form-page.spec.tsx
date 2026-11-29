@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import { ProductFormPage } from "@/modules/inventory/presentation/components/products/product-form-page";
 
 // --- Mocks ---
@@ -27,6 +27,7 @@ let mockProductData: {
     price: number;
     categories: { id: string; name: string }[];
     brandId?: string | null;
+    companyId?: string | null;
   } | null;
   isLoading: boolean;
 };
@@ -63,6 +64,32 @@ vi.mock(
     ),
   }),
 );
+
+let mockMultiCompanyEnabled = false;
+vi.mock("@/shared/presentation/hooks/use-org-settings", () => ({
+  useOrgSettings: () => ({ multiCompanyEnabled: mockMultiCompanyEnabled }),
+}));
+
+let mockSelectedCompanyId: string | null = null;
+vi.mock("@/modules/companies/infrastructure/store/company.store", () => ({
+  useCompanyStore: (
+    selector: (s: { selectedCompanyId: string | null }) => unknown,
+  ) => selector({ selectedCompanyId: mockSelectedCompanyId }),
+}));
+
+const mockCompanyOnChange = { current: (_v: string | undefined) => {} };
+vi.mock("@/modules/companies/presentation/components/company-selector", () => ({
+  CompanySelector: ({
+    value,
+    onChange,
+  }: {
+    value?: string;
+    onChange: (v: string | undefined) => void;
+  }) => {
+    mockCompanyOnChange.current = onChange;
+    return <div data-testid="company-selector">{value || "none"}</div>;
+  },
+}));
 
 vi.mock("@/modules/brands/presentation/components/brand-selector", () => ({
   BrandSelector: ({ value }: { value?: string }) => (
@@ -103,6 +130,72 @@ describe("ProductFormPage", () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockProductData = { data: null, isLoading: false };
+    mockMultiCompanyEnabled = false;
+    mockSelectedCompanyId = null;
+  });
+
+  it("Given: multi-company on and an active company When: creating a product Then: the company is preloaded", async () => {
+    mockMultiCompanyEnabled = true;
+    mockSelectedCompanyId = "co-active";
+
+    render(<ProductFormPage />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("company-selector")).toHaveTextContent(
+        "co-active",
+      ),
+    );
+  });
+
+  it("Given: multi-company on and no active company When: creating a product Then: the company starts empty", () => {
+    mockMultiCompanyEnabled = true;
+
+    render(<ProductFormPage />);
+
+    expect(screen.getByTestId("company-selector")).toHaveTextContent("none");
+  });
+
+  it("Given: editing a product with a company When: rendering Then: the active company does not replace it", async () => {
+    mockMultiCompanyEnabled = true;
+    mockSelectedCompanyId = "co-active";
+    mockProductData = {
+      data: {
+        id: "p-1",
+        sku: "SKU",
+        name: "Prod",
+        description: null,
+        unitOfMeasure: "unit",
+        price: 0,
+        categories: [],
+        companyId: "co-saved",
+      },
+      isLoading: false,
+    };
+
+    render(<ProductFormPage productId="p-1" />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("company-selector")).toHaveTextContent(
+        "co-saved",
+      ),
+    );
+  });
+
+  it("Given: a company selected When: clearing the selector Then: the form keeps an empty company to unassign it", async () => {
+    mockMultiCompanyEnabled = true;
+    mockSelectedCompanyId = "co-active";
+    render(<ProductFormPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId("company-selector")).toHaveTextContent(
+        "co-active",
+      ),
+    );
+
+    act(() => mockCompanyOnChange.current(undefined));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("company-selector")).toHaveTextContent("none"),
+    );
   });
 
   it("Given: no productId When: rendering Then: should show create title and description", () => {
