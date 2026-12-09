@@ -1,5 +1,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { setAuthCookies, clearAuthCookies } from "@/app/api/auth/cookies";
+import {
+  setAuthCookies,
+  clearAuthCookies,
+  getAccessTokenFromCookie,
+  getRefreshTokenFromCookie,
+} from "@/app/api/auth/cookies";
+
+const { mockCookieStore } = vi.hoisted(() => ({
+  mockCookieStore: new Map<string, string>(),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      mockCookieStore.has(name)
+        ? { name, value: mockCookieStore.get(name) }
+        : undefined,
+  }),
+}));
 
 interface ParsedCookie {
   name: string;
@@ -176,5 +194,24 @@ describe("auth cookies in production", () => {
     expect(cookies).toHaveLength(8);
     expect(cookies.filter((c) => c.name === "nevada_session")).toHaveLength(2);
     expect(cookies.every((c) => c.attributes.secure === true)).toBe(true);
+  });
+});
+
+describe("auth cookie readers (BFF routes)", () => {
+  afterEach(() => {
+    mockCookieStore.clear();
+  });
+
+  it("Given: access and refresh cookies When: reading them Then: each reader returns its own token", async () => {
+    mockCookieStore.set("nevada_access_token", "access-jwt");
+    mockCookieStore.set("nevada_refresh_token", "refresh-jwt");
+
+    expect(await getAccessTokenFromCookie()).toBe("access-jwt");
+    expect(await getRefreshTokenFromCookie()).toBe("refresh-jwt");
+  });
+
+  it("Given: no auth cookies When: reading them Then: both readers return null", async () => {
+    expect(await getAccessTokenFromCookie()).toBeNull();
+    expect(await getRefreshTokenFromCookie()).toBeNull();
   });
 });

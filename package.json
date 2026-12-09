@@ -14,6 +14,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:run": "vitest run",
+    "test:ci": "vitest run --coverage --maxWorkers=2",
     "quality": "npm run type-check && npm run lint && npm run format:check",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
@@ -65,6 +66,7 @@
     "eslint": "^10.0.3",
     "husky": "^9.1.7",
     "jsdom": "^28.1.0",
+    "lint-staged": "^17.7.0",
     "postcss": "^8.5.8",
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.7.2",
@@ -72,5 +74,9 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.57.0",
     "vitest": "^4.1.0"
+  },
+  "lint-staged": {
+    "src/**/*.{ts,tsx}": "eslint --fix",
+    "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}": "prettier --write --ignore-unknown"
   }
 }
