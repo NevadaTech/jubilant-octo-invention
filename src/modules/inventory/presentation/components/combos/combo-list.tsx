@@ -88,7 +88,7 @@ function ComboListSkeleton() {
     <div className="space-y-3">
       {[...Array(5)].map((_, i) => (
         <div
-          // eslint-disable-next-line @eslint-react/no-array-index-key
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
           key={i}
           className="h-16 animate-pulse rounded-xl bg-muted"
         />

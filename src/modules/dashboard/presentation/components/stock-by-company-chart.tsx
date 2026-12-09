@@ -66,9 +66,11 @@ export function StockByCompanyChart({
                     stroke="var(--color-card)"
                     strokeWidth={2}
                   >
-                    {data.map((_, idx) => (
-                      // eslint-disable-next-line @eslint-react/no-array-index-key
-                      <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                    {data.map((item, idx) => (
+                      <Cell
+                        key={item.companyName}
+                        fill={COLORS[idx % COLORS.length]}
+                      />
                     ))}
                   </Pie>
                   <Tooltip

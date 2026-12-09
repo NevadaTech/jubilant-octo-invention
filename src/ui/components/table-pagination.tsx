@@ -27,15 +27,21 @@ interface TablePaginationProps {
   allLabel?: string;
 }
 
-function getPageNumbers(page: number, totalPages: number): (number | "...")[] {
+/** The two gaps are distinct items so each one keeps its own React key. */
+type PageGap = "gap-start" | "gap-end";
+
+function getPageNumbers(
+  page: number,
+  totalPages: number,
+): (number | PageGap)[] {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
 
-  const pages: (number | "...")[] = [1];
+  const pages: (number | PageGap)[] = [1];
 
   if (page > 3) {
-    pages.push("...");
+    pages.push("gap-start");
   }
 
   const start = Math.max(2, page - 1);
@@ -46,7 +52,7 @@ function getPageNumbers(page: number, totalPages: number): (number | "...")[] {
   }
 
   if (page < totalPages - 2) {
-    pages.push("...");
+    pages.push("gap-end");
   }
 
   if (totalPages > 1) {
@@ -133,13 +139,9 @@ export function TablePagination({
             </span>
 
             <span className="hidden items-center gap-1 sm:flex">
-              {pageNumbers.map((p, i) =>
-                p === "..." ? (
-                  <span
-                    // eslint-disable-next-line @eslint-react/no-array-index-key
-                    key={`ellipsis-${i}`}
-                    className="px-1 text-sm text-muted-foreground"
-                  >
+              {pageNumbers.map((p) =>
+                typeof p === "string" ? (
+                  <span key={p} className="px-1 text-sm text-muted-foreground">
                     ...
                   </span>
                 ) : (

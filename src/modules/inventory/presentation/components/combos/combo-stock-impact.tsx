@@ -17,14 +17,13 @@ function StockImpactSkeleton() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* eslint-disable @eslint-react/no-array-index-key */}
         {[...Array(3)].map((_, i) => (
           <div
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
             key={i}
             className="h-24 animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-700"
           />
         ))}
-        {/* eslint-enable @eslint-react/no-array-index-key */}
       </div>
     </div>
   );

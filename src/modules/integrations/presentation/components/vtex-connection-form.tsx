@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useForm, Controller } from "react-hook-form";
+import {
+  useForm,
+  Controller,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -128,12 +134,9 @@ export function VtexConnectionForm({
 interface SharedFormFieldsProps {
   t: ReturnType<typeof useTranslations<"integrations">>;
   isEditing: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  errors: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  register: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  control: any;
+  errors: FieldErrors<UpdateConnectionFormData>;
+  register: UseFormRegister<UpdateConnectionFormData>;
+  control: Control<UpdateConnectionFormData>;
   multiCompanyEnabled: boolean;
   warehouses: { id: string; name: string }[];
   contacts: { id: string; name: string }[];
@@ -310,7 +313,7 @@ function SharedFormFields({
           render={({
             field,
           }: {
-            field: { value: string; onChange: (v: string) => void };
+            field: { value?: string; onChange: (v: string) => void };
           }) => (
             <Select value={field.value || ""} onValueChange={field.onChange}>
               <SelectTrigger>
@@ -380,7 +383,7 @@ function SharedFormFields({
             render={({
               field,
             }: {
-              field: { value: string; onChange: (v: string) => void };
+              field: { value?: string; onChange: (v: string) => void };
             }) => (
               <Select value={field.value || ""} onValueChange={field.onChange}>
                 <SelectTrigger>

@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { Route } from "next";
 import Link from "next/link";
 import { Clock, Database } from "lucide-react";
 import { Button } from "@/ui/components/button";
@@ -61,8 +62,7 @@ export function ReportViewer({ type, title, description }: ReportViewerProps) {
   return (
     <div className="space-y-4">
       <Link
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        href={`/${locale}/dashboard/reports?tab=${category}` as any}
+        href={`/${locale}/dashboard/reports?tab=${category}` as Route}
         className="text-sm font-semibold text-primary"
       >
         {t("backToReports")}
@@ -109,7 +109,7 @@ export function ReportViewer({ type, title, description }: ReportViewerProps) {
           <CardContent className="space-y-2 p-4">
             <Skeleton className="h-8 w-full" />
             {Array.from({ length: 6 }).map((_, i) => (
-              // eslint-disable-next-line @eslint-react/no-array-index-key
+              // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </CardContent>

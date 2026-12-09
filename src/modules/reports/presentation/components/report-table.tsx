@@ -196,9 +196,16 @@ export function ReportTable({
     }
   };
 
+  // Report rows carry no id, so each row keeps the position it has in the
+  // report data as its key. Sorting reorders rows; the key follows the row.
+  const keyedRows = useMemo(
+    () => rows.map((row, position) => ({ row, rowKey: position })),
+    [rows],
+  );
+
   const sortedRows = useMemo(() => {
-    if (!sortKey || !sortDir) return rows;
-    return [...rows].sort((a, b) => {
+    if (!sortKey || !sortDir) return keyedRows;
+    return [...keyedRows].sort(({ row: a }, { row: b }) => {
       const av = a[sortKey] as string | number | null | undefined;
       const bv = b[sortKey] as string | number | null | undefined;
       if (av === bv) return 0;
@@ -207,7 +214,7 @@ export function ReportTable({
       const cmp = av < bv ? -1 : 1;
       return sortDir === "asc" ? cmp : -cmp;
     });
-  }, [rows, sortKey, sortDir]);
+  }, [keyedRows, sortKey, sortDir]);
 
   if (rows.length === 0) {
     return (
@@ -237,7 +244,7 @@ export function ReportTable({
     <div className="space-y-3">
       {mobileCards ? (
         <div className="space-y-3 md:hidden">
-          {sortedRows.map((row, index) => {
+          {sortedRows.map(({ row, rowKey }) => {
             const title = titleColumn
               ? formatCellValue(
                   row[titleColumn.key],
@@ -278,8 +285,7 @@ export function ReportTable({
 
             return (
               <div
-                // eslint-disable-next-line @eslint-react/no-array-index-key
-                key={index}
+                key={rowKey}
                 className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
               >
                 <div className="min-w-0">
@@ -347,9 +353,8 @@ export function ReportTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sortedRows.map((row, i) => (
-              // eslint-disable-next-line @eslint-react/no-array-index-key
-              <TableRow key={i} className="hover:bg-muted/30">
+            {sortedRows.map(({ row, rowKey }) => (
+              <TableRow key={rowKey} className="hover:bg-muted/30">
                 {columns.map((col) => (
                   <TableCell
                     key={col.key}

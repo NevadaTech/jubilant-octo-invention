@@ -59,7 +59,9 @@ export function PickingLinePhoto({
   }
 
   return (
-    // Authenticated blob URLs cannot go through the image optimizer.
+    // next/image is not used (NEV-168): src is a blob: URL of bytes fetched with
+    // the session or a short-lived signed https URL on a host that is not fixed.
+    // The optimizer can fetch neither; `unoptimized` would only add lazy loading.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}

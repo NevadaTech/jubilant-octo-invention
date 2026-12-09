@@ -133,7 +133,7 @@ export function ProfileForm() {
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {Array.from({ length: 6 }).map((_, i) => (
-              // eslint-disable-next-line @eslint-react/no-array-index-key
+              // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>

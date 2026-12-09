@@ -451,6 +451,31 @@ describe("TablePagination", () => {
     expect(ellipses.length).toBe(1);
   });
 
+  it("Given: both gaps on page 4 When: moving to page 3 Then: the right gap keeps its DOM node and stays before the last page", () => {
+    const props = {
+      totalPages: 10,
+      total: 100,
+      limit: 10,
+      onPageChange: mockOnPageChange,
+      onPageSizeChange: mockOnPageSizeChange,
+      showingLabel: "Showing",
+    };
+    const { rerender } = render(<TablePagination page={4} {...props} />);
+    const gapsOnPage4 = screen.getAllByText("...");
+    expect(gapsOnPage4).toHaveLength(2);
+    const rightGap = gapsOnPage4[1];
+
+    rerender(<TablePagination page={3} {...props} />);
+
+    const gapsOnPage3 = screen.getAllByText("...");
+    expect(gapsOnPage3).toHaveLength(1);
+    expect(gapsOnPage3[0]).toBe(rightGap);
+    const items = Array.from(rightGap.parentElement!.children).map(
+      (el) => el.textContent,
+    );
+    expect(items).toEqual(["1", "2", "3", "4", "...", "10"]);
+  });
+
   // --- getPageNumbers: both ellipses ---
 
   it("Given: 10 pages on page 5 When: rendering Then: should show both left and right ellipsis", () => {
