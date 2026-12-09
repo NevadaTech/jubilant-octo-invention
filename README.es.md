@@ -352,6 +352,16 @@ npm run test:e2e:ui      # Playwright con UI
 npm run test:e2e:headed  # Playwright con navegador visible
 ```
 
+### Imagen Docker
+
+El `Dockerfile` instala dependencias con Bun (`bun.lock`), buildea con Node 22 y corre el servidor
+standalone de Next.js en el puerto 3000. El CI construye la imagen en cada pull request (job `docker`).
+
+```bash
+docker build -t inventory-frontend .
+docker run -p 3000:3000 --env-file .env.local inventory-frontend
+```
+
 ---
 
 ## Variables de Entorno

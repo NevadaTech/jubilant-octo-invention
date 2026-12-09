@@ -339,6 +339,16 @@ npm run test:e2e:ui      # Playwright with UI
 npm run test:e2e:headed  # Playwright with visible browser
 ```
 
+### Docker image
+
+The `Dockerfile` installs dependencies with Bun (`bun.lock`), builds with Node 22 and runs the
+Next.js standalone server on port 3000. CI builds the image on every pull request (`docker` job).
+
+```bash
+docker build -t inventory-frontend .
+docker run -p 3000:3000 --env-file .env.local inventory-frontend
+```
+
 ---
 
 ## Environment Variables
