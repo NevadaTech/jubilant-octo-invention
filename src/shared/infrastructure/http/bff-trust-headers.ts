@@ -19,7 +19,11 @@ export function bffTrustHeaders(
   if (!secret) return {};
 
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0];
-  const candidate = (forwarded ?? request.headers.get("x-real-ip") ?? "").trim();
+  const candidate = (
+    forwarded ??
+    request.headers.get("x-real-ip") ??
+    ""
+  ).trim();
 
   return isIP(candidate)
     ? { "X-Client-IP": candidate, "X-BFF-Secret": secret }

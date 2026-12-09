@@ -62,7 +62,9 @@ export function UserRolesDialog({
   const assignedIds = useMemo(() => {
     if (!user || !allRoles) return new Set<string>();
     return new Set(
-      allRoles.filter((role) => user.roles.includes(role.name)).map((role) => role.id),
+      allRoles
+        .filter((role) => user.roles.includes(role.name))
+        .map((role) => role.id),
     );
   }, [allRoles, user]);
 
@@ -140,7 +142,9 @@ export function UserRolesDialog({
           {user ? ` — ${user.fullName}` : ""}
         </DialogTitle>
         <DialogDescription>
-          {user ? t("roles.prompt", { name: user.fullName }) : t("roles.description")}
+          {user
+            ? t("roles.prompt", { name: user.fullName })
+            : t("roles.description")}
         </DialogDescription>
 
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
@@ -248,7 +252,9 @@ export function UserRolesDialog({
             onClick={handleSave}
             disabled={isSaving || unchanged || selected.size === 0}
           >
-            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {isSaving ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
             {isSaving ? tCommon("loading") : tCommon("save")}
           </Button>
         </div>

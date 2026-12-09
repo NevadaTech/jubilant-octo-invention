@@ -272,269 +272,287 @@ export function ReportFiltersForm({
         )}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {config.dateRange && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">
-                {t("filters.dateRange")}
-              </Label>
-              <DateRangePicker
-                value={
-                  params.dateRange?.startDate || params.dateRange?.endDate
-                    ? {
-                        from: params.dateRange?.startDate
-                          ? new Date(params.dateRange.startDate + "T00:00:00")
-                          : undefined,
-                        to: params.dateRange?.endDate
-                          ? new Date(params.dateRange.endDate + "T00:00:00")
-                          : undefined,
-                      }
-                    : undefined
-                }
-                onChange={setDateRange}
-                placeholder={t("filters.selectDateRange")}
-              />
-            </div>
-          )}
+        {config.dateRange && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.dateRange")}
+            </Label>
+            <DateRangePicker
+              value={
+                params.dateRange?.startDate || params.dateRange?.endDate
+                  ? {
+                      from: params.dateRange?.startDate
+                        ? new Date(params.dateRange.startDate + "T00:00:00")
+                        : undefined,
+                      to: params.dateRange?.endDate
+                        ? new Date(params.dateRange.endDate + "T00:00:00")
+                        : undefined,
+                    }
+                  : undefined
+              }
+              onChange={setDateRange}
+              placeholder={t("filters.selectDateRange")}
+            />
+          </div>
+        )}
 
-          {config.warehouseIds && warehouses.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.warehouse")}</Label>
-              <MultiSelect
-                value={params.warehouseIds ?? []}
-                onValueChange={(v) => setArray("warehouseIds", v)}
-                options={warehouseOptions}
-                allLabel={t("filters.allWarehouses")}
-                selectedLabel={t("filters.warehouse")}
-                className="text-sm"
-              />
-            </div>
-          )}
+        {config.warehouseIds && warehouses.length > 0 && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.warehouse")}
+            </Label>
+            <MultiSelect
+              value={params.warehouseIds ?? []}
+              onValueChange={(v) => setArray("warehouseIds", v)}
+              options={warehouseOptions}
+              allLabel={t("filters.allWarehouses")}
+              selectedLabel={t("filters.warehouse")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.companyId && multiCompanyEnabled && companies.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.company")}</Label>
-              <Select
-                value={params.companyId ?? "all"}
-                onValueChange={(v) => set("companyId", v)}
-              >
-                <SelectTrigger className="text-sm">
-                  <SelectValue placeholder={t("filters.allCompanies")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("filters.allCompanies")}
+        {config.companyId && multiCompanyEnabled && companies.length > 0 && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.company")}
+            </Label>
+            <Select
+              value={params.companyId ?? "all"}
+              onValueChange={(v) => set("companyId", v)}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue placeholder={t("filters.allCompanies")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("filters.allCompanies")}</SelectItem>
+                {companies.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
                   </SelectItem>
-                  {companies.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
-          {config.categoryIds && categories.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.category")}</Label>
-              <MultiSelect
-                value={params.categoryIds ?? []}
-                onValueChange={(v) => setArray("categoryIds", v)}
-                options={categoryOptions}
-                allLabel={t("filters.allCategories")}
-                selectedLabel={t("filters.category")}
-                className="text-sm"
-              />
-            </div>
-          )}
+        {config.categoryIds && categories.length > 0 && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.category")}
+            </Label>
+            <MultiSelect
+              value={params.categoryIds ?? []}
+              onValueChange={(v) => setArray("categoryIds", v)}
+              options={categoryOptions}
+              allLabel={t("filters.allCategories")}
+              selectedLabel={t("filters.category")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.brandIds && brands.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.brand")}</Label>
-              <MultiSelect
-                value={params.brandIds ?? []}
-                onValueChange={(v) => setArray("brandIds", v)}
-                options={brandOptions}
-                allLabel={t("filters.allBrands")}
-                selectedLabel={t("filters.brand")}
-                className="text-sm"
-              />
-            </div>
-          )}
+        {config.brandIds && brands.length > 0 && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.brand")}
+            </Label>
+            <MultiSelect
+              value={params.brandIds ?? []}
+              onValueChange={(v) => setArray("brandIds", v)}
+              options={brandOptions}
+              allLabel={t("filters.allBrands")}
+              selectedLabel={t("filters.brand")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.period && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.period")}</Label>
-              <Select
-                value={params.period ?? "all"}
-                onValueChange={(v) => set("period", v)}
-              >
-                <SelectTrigger className="text-sm">
-                  <SelectValue placeholder={t("filters.selectPeriod")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("filters.selectPeriod")}
+        {config.period && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.period")}
+            </Label>
+            <Select
+              value={params.period ?? "all"}
+              onValueChange={(v) => set("period", v)}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue placeholder={t("filters.selectPeriod")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("filters.selectPeriod")}</SelectItem>
+                <SelectItem value="MONTHLY">{t("period.MONTHLY")}</SelectItem>
+                <SelectItem value="QUARTERLY">
+                  {t("period.QUARTERLY")}
+                </SelectItem>
+                <SelectItem value="YEARLY">{t("period.YEARLY")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {config.groupBy && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.groupBy")}
+            </Label>
+            <Select
+              value={params.groupBy ?? "all"}
+              onValueChange={(v) => set("groupBy", v)}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue placeholder={t("filters.selectGroupBy")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t("filters.selectGroupBy")}
+                </SelectItem>
+                <SelectItem value="DAY">{t("groupBy.DAY")}</SelectItem>
+                <SelectItem value="WEEK">{t("groupBy.WEEK")}</SelectItem>
+                <SelectItem value="MONTH">{t("groupBy.MONTH")}</SelectItem>
+                <SelectItem value="PRODUCT">{t("groupBy.PRODUCT")}</SelectItem>
+                <SelectItem value="WAREHOUSE">
+                  {t("groupBy.WAREHOUSE")}
+                </SelectItem>
+                <SelectItem value="CUSTOMER">
+                  {t("groupBy.CUSTOMER")}
+                </SelectItem>
+                <SelectItem value="TYPE">{t("groupBy.TYPE")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {config.status && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.status")}
+            </Label>
+            <MultiSelect
+              value={params.status || []}
+              onValueChange={(statuses) =>
+                set("status", statuses.length > 0 ? statuses : undefined)
+              }
+              options={statusOptions}
+              allLabel={t("filters.allStatuses")}
+              selectedLabel={tCommon("selected")}
+              className="text-sm"
+            />
+          </div>
+        )}
+
+        {config.contactType && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.contactType")}
+            </Label>
+            <Select
+              value={params.contactType ?? "all"}
+              onValueChange={(v) => set("contactType", v)}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue placeholder={t("filters.allContactTypes")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t("filters.allContactTypes")}
+                </SelectItem>
+                {CONTACT_TYPES.map((ct) => (
+                  <SelectItem key={ct} value={ct}>
+                    {t(`contactType.${ct}`)}
                   </SelectItem>
-                  <SelectItem value="MONTHLY">{t("period.MONTHLY")}</SelectItem>
-                  <SelectItem value="QUARTERLY">
-                    {t("period.QUARTERLY")}
-                  </SelectItem>
-                  <SelectItem value="YEARLY">{t("period.YEARLY")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
-          {config.groupBy && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.groupBy")}</Label>
-              <Select
-                value={params.groupBy ?? "all"}
-                onValueChange={(v) => set("groupBy", v)}
-              >
-                <SelectTrigger className="text-sm">
-                  <SelectValue placeholder={t("filters.selectGroupBy")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("filters.selectGroupBy")}
-                  </SelectItem>
-                  <SelectItem value="DAY">{t("groupBy.DAY")}</SelectItem>
-                  <SelectItem value="WEEK">{t("groupBy.WEEK")}</SelectItem>
-                  <SelectItem value="MONTH">{t("groupBy.MONTH")}</SelectItem>
-                  <SelectItem value="PRODUCT">
-                    {t("groupBy.PRODUCT")}
-                  </SelectItem>
-                  <SelectItem value="WAREHOUSE">
-                    {t("groupBy.WAREHOUSE")}
-                  </SelectItem>
-                  <SelectItem value="CUSTOMER">
-                    {t("groupBy.CUSTOMER")}
-                  </SelectItem>
-                  <SelectItem value="TYPE">{t("groupBy.TYPE")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+        {config.returnTypes && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.returnType")}
+            </Label>
+            <MultiSelect
+              value={params.returnTypes ?? []}
+              onValueChange={(v) => setArray("returnTypes", v)}
+              options={returnTypeOptions}
+              allLabel={t("filters.allReturnTypes")}
+              selectedLabel={t("filters.returnType")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.status && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.status")}</Label>
-              <MultiSelect
-                value={params.status || []}
-                onValueChange={(statuses) =>
-                  set("status", statuses.length > 0 ? statuses : undefined)
-                }
-                options={statusOptions}
-                allLabel={t("filters.allStatuses")}
-                selectedLabel={tCommon("selected")}
-                className="text-sm"
-              />
-            </div>
-          )}
+        {config.severities && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.severity")}
+            </Label>
+            <MultiSelect
+              value={params.severities ?? []}
+              onValueChange={(v) => setArray("severities", v)}
+              options={severityOptions}
+              allLabel={t("filters.allSeverities")}
+              selectedLabel={t("filters.severity")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.contactType && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.contactType")}</Label>
-              <Select
-                value={params.contactType ?? "all"}
-                onValueChange={(v) => set("contactType", v)}
-              >
-                <SelectTrigger className="text-sm">
-                  <SelectValue placeholder={t("filters.allContactTypes")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("filters.allContactTypes")}
-                  </SelectItem>
-                  {CONTACT_TYPES.map((ct) => (
-                    <SelectItem key={ct} value={ct}>
-                      {t(`contactType.${ct}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+        {config.movementTypes && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.movementType")}
+            </Label>
+            <MultiSelect
+              value={params.movementTypes ?? []}
+              onValueChange={(v) => setArray("movementTypes", v)}
+              options={movementTypeOptions}
+              allLabel={t("filters.allMovementTypes")}
+              selectedLabel={t("filters.movementType")}
+              className="text-sm"
+            />
+          </div>
+        )}
 
-          {config.returnTypes && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.returnType")}</Label>
-              <MultiSelect
-                value={params.returnTypes ?? []}
-                onValueChange={(v) => setArray("returnTypes", v)}
-                options={returnTypeOptions}
-                allLabel={t("filters.allReturnTypes")}
-                selectedLabel={t("filters.returnType")}
-                className="text-sm"
-              />
-            </div>
-          )}
+        {config.deadStockDays && (
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground">
+              {t("filters.deadStockDays")}
+            </Label>
+            <Input
+              type="number"
+              min={1}
+              placeholder="90"
+              className="text-sm"
+              value={params.deadStockDays ?? ""}
+              onChange={(e) =>
+                set(
+                  "deadStockDays",
+                  e.target.value ? Number(e.target.value) : undefined,
+                )
+              }
+            />
+          </div>
+        )}
 
-          {config.severities && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.severity")}</Label>
-              <MultiSelect
-                value={params.severities ?? []}
-                onValueChange={(v) => setArray("severities", v)}
-                options={severityOptions}
-                allLabel={t("filters.allSeverities")}
-                selectedLabel={t("filters.severity")}
-                className="text-sm"
-              />
-            </div>
-          )}
-
-          {config.movementTypes && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.movementType")}</Label>
-              <MultiSelect
-                value={params.movementTypes ?? []}
-                onValueChange={(v) => setArray("movementTypes", v)}
-                options={movementTypeOptions}
-                allLabel={t("filters.allMovementTypes")}
-                selectedLabel={t("filters.movementType")}
-                className="text-sm"
-              />
-            </div>
-          )}
-
-          {config.deadStockDays && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">{t("filters.deadStockDays")}</Label>
-              <Input
-                type="number"
-                min={1}
-                placeholder="90"
-                className="text-sm"
-                value={params.deadStockDays ?? ""}
+        {config.includeInactive && (
+          <div className="flex items-end pb-1">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-border"
+                checked={params.includeInactive ?? false}
                 onChange={(e) =>
-                  set(
-                    "deadStockDays",
-                    e.target.value ? Number(e.target.value) : undefined,
-                  )
+                  set("includeInactive", e.target.checked || undefined)
                 }
               />
-            </div>
-          )}
-
-          {config.includeInactive && (
-            <div className="flex items-end pb-1">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-border"
-                  checked={params.includeInactive ?? false}
-                  onChange={(e) =>
-                    set("includeInactive", e.target.checked || undefined)
-                  }
-                />
-                <span>{t("filters.includeInactive")}</span>
-              </label>
-            </div>
-          )}
-        </div>
+              <span>{t("filters.includeInactive")}</span>
+            </label>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

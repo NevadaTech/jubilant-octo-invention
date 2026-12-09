@@ -37,7 +37,9 @@ function WarehouseRow({ warehouse }: { warehouse: Warehouse }) {
           <p className="text-[13px] text-muted-foreground">{warehouse.code}</p>
         </Link>
       </td>
-      <td className={`${cellClass} text-[13px] text-muted-foreground lg:text-sm lg:text-foreground`}>
+      <td
+        className={`${cellClass} text-[13px] text-muted-foreground lg:text-sm lg:text-foreground`}
+      >
         {warehouse.address ? warehouse.address : "N/A"}
       </td>
       <td className={cellClass}>

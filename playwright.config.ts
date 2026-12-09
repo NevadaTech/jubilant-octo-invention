@@ -40,9 +40,12 @@ export default defineConfig({
     },
   ],
 
+  // CI serves the production build (the E2E job runs `bun run build` first),
+  // which avoids on-demand dev compilation hitting the test timeouts.
   webServer: {
-    command: "npm run dev",
+    command: process.env.CI ? "bun run start" : "npm run dev",
     url: "http://localhost:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
   },
 });

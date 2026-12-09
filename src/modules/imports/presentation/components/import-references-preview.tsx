@@ -4,13 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Card, CardContent } from "@/ui/components/card";
-import {
-  Check,
-  Plus,
-  RefreshCcw,
-  Sparkles,
-  AlertTriangle,
-} from "lucide-react";
+import { Check, Plus, RefreshCcw, Sparkles, AlertTriangle } from "lucide-react";
 import { cn } from "@/ui/lib/utils";
 import type {
   ImportReferenceDuplicateGroup,

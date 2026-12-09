@@ -1052,6 +1052,26 @@ describe("BFF refresh never forwards backend error internals (verify follow-up)"
       );
     },
   );
+
+  it("Given: the backend rejects the refresh with 401 and a non-JSON body When: refreshing Then: 401 with only success: false and the session ends", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html>Unauthorized</html>", {
+        status: 401,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const response = await refresh(
+      new NextRequest(`${APP_ORIGIN}/api/auth/refresh`, {
+        method: "POST",
+        headers: sameOrigin,
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ success: false });
+    expect(mockClearAuthCookies).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("BFF login only forwards validated fields (native review R3-001/R3-002/R3-007)", () => {

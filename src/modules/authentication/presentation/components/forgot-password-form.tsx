@@ -267,7 +267,8 @@ export function ForgotPasswordForm() {
                     const cleaned = event.target.value.replace(/\D/g, "");
                     if (cleaned.length > 1) {
                       applyDigits(cleaned.split(""));
-                      const focusIndex = Math.min(cleaned.length, OTP_LENGTH) - 1;
+                      const focusIndex =
+                        Math.min(cleaned.length, OTP_LENGTH) - 1;
                       digitRefs.current[Math.max(focusIndex, 0)]?.focus();
                       return;
                     }
@@ -302,7 +303,10 @@ export function ForgotPasswordForm() {
               ))}
             </div>
             {otpError ? (
-              <p role="alert" className="text-[13px] leading-snug text-destructive">
+              <p
+                role="alert"
+                className="text-[13px] leading-snug text-destructive"
+              >
                 {otpError}
               </p>
             ) : null}
@@ -372,9 +376,7 @@ export function ForgotPasswordForm() {
             <PasswordInput
               id="newPassword"
               autoComplete="new-password"
-              aria-invalid={Boolean(
-                passwordForm.formState.errors.newPassword,
-              )}
+              aria-invalid={Boolean(passwordForm.formState.errors.newPassword)}
               aria-describedby={
                 passwordForm.formState.errors.newPassword
                   ? "newPassword-error"

@@ -127,7 +127,9 @@ export function useUploadProductImage() {
       getContainer().productRepository.uploadImage(productId, file),
     onSuccess: (_, { productId }) => {
       queryClient.invalidateQueries({ queryKey: productKeys.image(productId) });
-      queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
+      queryClient.invalidateQueries({
+        queryKey: productKeys.detail(productId),
+      });
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
       toast.success(t("uploaded"));
     },
@@ -147,7 +149,9 @@ export function useDeleteProductImage() {
       getContainer().productRepository.deleteImage(productId),
     onSuccess: (_, productId) => {
       queryClient.invalidateQueries({ queryKey: productKeys.image(productId) });
-      queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
+      queryClient.invalidateQueries({
+        queryKey: productKeys.detail(productId),
+      });
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
       toast.success(t("removed"));
     },

@@ -38,7 +38,9 @@ export function RolePermissionsDialog({
 
   useEffect(() => {
     if (rolePermissions) {
-      setSelectedIds(new Set(rolePermissions.map((permission) => permission.id)));
+      setSelectedIds(
+        new Set(rolePermissions.map((permission) => permission.id)),
+      );
     }
   }, [rolePermissions]);
 
@@ -84,7 +86,9 @@ export function RolePermissionsDialog({
 
   const handleCancel = () => {
     if (rolePermissions) {
-      setSelectedIds(new Set(rolePermissions.map((permission) => permission.id)));
+      setSelectedIds(
+        new Set(rolePermissions.map((permission) => permission.id)),
+      );
     }
     onOpenChange(false);
   };
@@ -199,7 +203,8 @@ export function RolePermissionsDialog({
                         <label
                           className="flex items-center gap-2.5 py-2 text-left text-[15px] text-foreground"
                           onClick={() => togglePermission(permission.id)}
-                        ><div
+                        >
+                          <div
                             className={cn(
                               "flex size-[18px] shrink-0 items-center justify-center rounded border text-xs leading-none",
                               checked

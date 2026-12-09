@@ -18,8 +18,9 @@ export function ImportDashboard() {
   const tCatalog = useTranslations("imports.catalog");
 
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [selectedSchema, setSelectedSchema] =
-    useState<ImportTypeSchema | null>(null);
+  const [selectedSchema, setSelectedSchema] = useState<ImportTypeSchema | null>(
+    null,
+  );
 
   const typesQuery = useImportTypes();
   const downloadTemplate = useDownloadTemplate();

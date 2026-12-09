@@ -170,28 +170,43 @@ export function CompanyList() {
                 </thead>
                 <tbody>
                   {data.data.map((company) => (
-                    <tr key={company.id} className="border-b border-border last:border-b-0">
+                    <tr
+                      key={company.id}
+                      className="border-b border-border last:border-b-0"
+                    >
                       <td className="px-4 py-3">
-                        <p className="text-sm font-semibold text-foreground">{company.name}</p>
+                        <p className="text-sm font-semibold text-foreground">
+                          {company.name}
+                        </p>
                         {company.description ? (
                           <p className="max-w-xs truncate text-sm text-muted-foreground">
                             {company.description}
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 font-mono text-sm text-foreground">{company.code}</td>
+                      <td className="px-4 py-3 font-mono text-sm text-foreground">
+                        {company.code}
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         <span>{company.productCount}</span>{" "}
                         {t("fields.products").toLowerCase()}
                       </td>
                       <td className="px-4 py-3">
-                        <CatalogStatus tone={company.isActive ? "success" : "muted"}>
-                          {company.isActive ? t("status.active") : t("status.inactive")}
+                        <CatalogStatus
+                          tone={company.isActive ? "success" : "muted"}
+                        >
+                          {company.isActive
+                            ? t("status.active")
+                            : t("status.inactive")}
                         </CatalogStatus>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <button type="button" className={catalogTextAction} onClick={() => openEdit(company.id)}>
+                          <button
+                            type="button"
+                            className={catalogTextAction}
+                            onClick={() => openEdit(company.id)}
+                          >
                             {t("actions.edit")}
                           </button>
                           <button
@@ -215,20 +230,32 @@ export function CompanyList() {
 
             <div className="space-y-3 lg:hidden">
               {data.data.map((company) => (
-                <article key={company.id} className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <article
+                  key={company.id}
+                  className="space-y-2 rounded-xl border border-border bg-card p-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-semibold text-foreground">
-                      {company.name} · <span className="font-mono">{company.code}</span>
+                      {company.name} ·{" "}
+                      <span className="font-mono">{company.code}</span>
                     </p>
-                    <CatalogStatus tone={company.isActive ? "success" : "muted"}>
-                      {company.isActive ? t("status.active") : t("status.inactive")}
+                    <CatalogStatus
+                      tone={company.isActive ? "success" : "muted"}
+                    >
+                      {company.isActive
+                        ? t("status.active")
+                        : t("status.inactive")}
                     </CatalogStatus>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {company.productCount} {t("fields.products").toLowerCase()}
                   </p>
                   <div className="flex items-center gap-3">
-                    <button type="button" className={catalogTextAction} onClick={() => openEdit(company.id)}>
+                    <button
+                      type="button"
+                      className={catalogTextAction}
+                      onClick={() => openEdit(company.id)}
+                    >
                       {t("actions.edit")}
                     </button>
                     <button
@@ -253,10 +280,15 @@ export function CompanyList() {
               total={data.pagination.total}
               limit={data.pagination.limit}
               onPageChange={(p) => updateFilters({ page: p })}
-              onPageSizeChange={(size) => updateFilters({ limit: size, page: 1 })}
+              onPageSizeChange={(size) =>
+                updateFilters({ limit: size, page: 1 })
+              }
               showingLabel={tCommon("pagination.showing", {
                 from: (data.pagination.page - 1) * data.pagination.limit + 1,
-                to: Math.min(data.pagination.page * data.pagination.limit, data.pagination.total),
+                to: Math.min(
+                  data.pagination.page * data.pagination.limit,
+                  data.pagination.total,
+                ),
                 total: data.pagination.total,
               })}
               perPageLabel={tCommon("pagination.perPage")}
@@ -272,7 +304,9 @@ export function CompanyList() {
         <AlertDialogContent className="shadow-none">
           <AlertDialogHeader className="text-left">
             <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("delete.description")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("delete.description")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>

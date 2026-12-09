@@ -17,7 +17,11 @@ vi.mock(
 import { refreshSession } from "@/modules/authentication/infrastructure/services/session-refresh";
 
 function bff(status: number, body: unknown = {}) {
-  return { ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) };
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: () => Promise.resolve(body),
+  };
 }
 
 describe("refreshSession", () => {
@@ -34,7 +38,9 @@ describe("refreshSession", () => {
   });
 
   it("Given: the BFF refreshes When: refreshing Then: 'refreshed' and only the expiry is stored", async () => {
-    fetchMock.mockResolvedValue(bff(200, { data: { accessTokenExpiresAt: "2030-01-01T00:00:00.000Z" } }));
+    fetchMock.mockResolvedValue(
+      bff(200, { data: { accessTokenExpiresAt: "2030-01-01T00:00:00.000Z" } }),
+    );
 
     await expect(refreshSession()).resolves.toBe("refreshed");
 
@@ -46,7 +52,9 @@ describe("refreshSession", () => {
         headers: expect.objectContaining({ "X-Organization-Slug": "acme" }),
       }),
     );
-    expect(mockTokenService.setExpiresAt).toHaveBeenCalledWith("2030-01-01T00:00:00.000Z");
+    expect(mockTokenService.setExpiresAt).toHaveBeenCalledWith(
+      "2030-01-01T00:00:00.000Z",
+    );
   });
 
   it("Given: a stored user with orgId and a refresh user without it When: refreshing Then: the merged user keeps orgId and takes the new settings", async () => {
@@ -56,7 +64,9 @@ describe("refreshSession", () => {
       orgSettings: { multiCompanyEnabled: false },
     });
     fetchMock.mockResolvedValue(
-      bff(200, { data: { user: { orgSettings: { multiCompanyEnabled: true } } } }),
+      bff(200, {
+        data: { user: { orgSettings: { multiCompanyEnabled: true } } },
+      }),
     );
 
     await expect(refreshSession()).resolves.toBe("refreshed");
@@ -70,7 +80,9 @@ describe("refreshSession", () => {
 
   it("Given: a stored user without orgId (pre-deploy session) and a refresh user with it When: refreshing Then: the merged user gets orgId", async () => {
     mockTokenService.getUser.mockReturnValue({ id: "user-1" });
-    fetchMock.mockResolvedValue(bff(200, { data: { user: { orgId: "org-1" } } }));
+    fetchMock.mockResolvedValue(
+      bff(200, { data: { user: { orgId: "org-1" } } }),
+    );
 
     await expect(refreshSession()).resolves.toBe("refreshed");
 
@@ -86,12 +98,15 @@ describe("refreshSession", () => {
     [403, "expired"],
     [503, "unavailable"],
     [500, "unavailable"],
-  ])("Given: the BFF answers %i When: refreshing Then: '%s'", async (status, outcome) => {
-    fetchMock.mockResolvedValue(bff(status));
+  ])(
+    "Given: the BFF answers %i When: refreshing Then: '%s'",
+    async (status, outcome) => {
+      fetchMock.mockResolvedValue(bff(status));
 
-    await expect(refreshSession()).resolves.toBe(outcome);
-    expect(mockTokenService.setExpiresAt).not.toHaveBeenCalled();
-  });
+      await expect(refreshSession()).resolves.toBe(outcome);
+      expect(mockTokenService.setExpiresAt).not.toHaveBeenCalled();
+    },
+  );
 
   it("Given: the network fails When: refreshing Then: 'unavailable'", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
@@ -107,7 +122,10 @@ describe("refreshSession", () => {
     const second = refreshSession();
     resolve(bff(200, { data: {} }));
 
-    await expect(Promise.all([first, second])).resolves.toEqual(["refreshed", "refreshed"]);
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      "refreshed",
+      "refreshed",
+    ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -121,7 +139,9 @@ describe("refreshSession", () => {
   });
 
   it("Given: the Web Locks API When: refreshing Then: the request runs inside the shared cross-tab lock", async () => {
-    const request = vi.fn((_name: string, callback: () => Promise<unknown>) => callback());
+    const request = vi.fn((_name: string, callback: () => Promise<unknown>) =>
+      callback(),
+    );
     vi.stubGlobal("navigator", { locks: { request } });
     fetchMock.mockResolvedValue(bff(200, { data: {} }));
 

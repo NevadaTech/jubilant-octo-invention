@@ -147,9 +147,14 @@ export function BrandList() {
                 </thead>
                 <tbody>
                   {data.data.map((brand) => (
-                    <tr key={brand.id} className="border-b border-border last:border-b-0">
+                    <tr
+                      key={brand.id}
+                      className="border-b border-border last:border-b-0"
+                    >
                       <td className="px-4 py-3">
-                        <p className="text-sm font-semibold text-foreground">{brand.name}</p>
+                        <p className="text-sm font-semibold text-foreground">
+                          {brand.name}
+                        </p>
                         {brand.description ? (
                           <p className="max-w-xs truncate text-sm text-muted-foreground">
                             {brand.description}
@@ -157,13 +162,21 @@ export function BrandList() {
                         ) : null}
                       </td>
                       <td className="px-4 py-3">
-                        <CatalogStatus tone={brand.isActive ? "success" : "muted"}>
-                          {brand.isActive ? t("status.active") : t("status.inactive")}
+                        <CatalogStatus
+                          tone={brand.isActive ? "success" : "muted"}
+                        >
+                          {brand.isActive
+                            ? t("status.active")
+                            : t("status.inactive")}
                         </CatalogStatus>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <button type="button" className={catalogTextAction} onClick={() => openEdit(brand.id)}>
+                          <button
+                            type="button"
+                            className={catalogTextAction}
+                            onClick={() => openEdit(brand.id)}
+                          >
                             {t("actions.edit")}
                           </button>
                           <button
@@ -186,15 +199,26 @@ export function BrandList() {
 
             <div className="space-y-3 lg:hidden">
               {data.data.map((brand) => (
-                <article key={brand.id} className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <article
+                  key={brand.id}
+                  className="space-y-2 rounded-xl border border-border bg-card p-4"
+                >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold text-foreground">{brand.name}</p>
+                    <p className="font-semibold text-foreground">
+                      {brand.name}
+                    </p>
                     <CatalogStatus tone={brand.isActive ? "success" : "muted"}>
-                      {brand.isActive ? t("status.active") : t("status.inactive")}
+                      {brand.isActive
+                        ? t("status.active")
+                        : t("status.inactive")}
                     </CatalogStatus>
                   </div>
                   <div className="flex items-center gap-3">
-                    <button type="button" className={catalogTextAction} onClick={() => openEdit(brand.id)}>
+                    <button
+                      type="button"
+                      className={catalogTextAction}
+                      onClick={() => openEdit(brand.id)}
+                    >
                       {t("actions.edit")}
                     </button>
                     <button
@@ -218,10 +242,15 @@ export function BrandList() {
               total={data.pagination.total}
               limit={data.pagination.limit}
               onPageChange={(p) => updateFilters({ page: p })}
-              onPageSizeChange={(size) => updateFilters({ limit: size, page: 1 })}
+              onPageSizeChange={(size) =>
+                updateFilters({ limit: size, page: 1 })
+              }
               showingLabel={tCommon("pagination.showing", {
                 from: (data.pagination.page - 1) * data.pagination.limit + 1,
-                to: Math.min(data.pagination.page * data.pagination.limit, data.pagination.total),
+                to: Math.min(
+                  data.pagination.page * data.pagination.limit,
+                  data.pagination.total,
+                ),
                 total: data.pagination.total,
               })}
               perPageLabel={tCommon("pagination.perPage")}
@@ -237,7 +266,9 @@ export function BrandList() {
         <AlertDialogContent className="shadow-none">
           <AlertDialogHeader className="text-left">
             <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("delete.description")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("delete.description")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>

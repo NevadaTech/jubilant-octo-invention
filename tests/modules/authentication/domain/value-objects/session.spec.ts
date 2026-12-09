@@ -41,7 +41,9 @@ describe("Session Value Object", () => {
   it("Given: two sessions with the same expiry When: comparing Then: they are equal", () => {
     const expiresAt = new Date("2027-01-01T00:00:00.000Z");
 
-    expect(Session.create(expiresAt).equals(Session.create(expiresAt))).toBe(true);
+    expect(Session.create(expiresAt).equals(Session.create(expiresAt))).toBe(
+      true,
+    );
   });
 
   it("Given: the authentication domain barrel When: importing Then: it exposes Session and no Tokens placeholder", () => {

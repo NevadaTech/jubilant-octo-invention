@@ -260,7 +260,10 @@ describe("Integration Connection Schemas", () => {
     });
 
     it("Given: DEFAULT_ONLY contactResolutionMode When: parsing Then: should pass validation", () => {
-      const data = { ...validUpdateData, contactResolutionMode: "DEFAULT_ONLY" };
+      const data = {
+        ...validUpdateData,
+        contactResolutionMode: "DEFAULT_ONLY",
+      };
 
       const result = updateConnectionSchema.safeParse(data);
 

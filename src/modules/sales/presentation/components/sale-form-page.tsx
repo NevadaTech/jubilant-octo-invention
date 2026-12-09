@@ -202,305 +202,312 @@ export function SaleFormPage() {
       </div>
 
       <CompanyRequiredGuard>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {createSale.isError && (
-          <div className="rounded-lg bg-error-100 px-3 py-3 text-sm text-error-800 dark:bg-error-900/30 dark:text-error-300">
-            {t("form.error")}
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {createSale.isError && (
+            <div className="rounded-lg bg-error-100 px-3 py-3 text-sm text-error-800 dark:bg-error-900/30 dark:text-error-300">
+              {t("form.error")}
+            </div>
+          )}
 
-        {/* Sale Details Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.saleInfo")}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 lg:grid-cols-2">
-            <FormField error={errors.warehouseId?.message}>
-              <Label>{t("fields.warehouse")} *</Label>
-              <Controller
-                name="warehouseId"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue
-                        placeholder={t("fields.warehousePlaceholder")}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {warehousesData?.data.map((warehouse) => (
-                        <SelectItem key={warehouse.id} value={warehouse.id}>
-                          {warehouse.name} ({warehouse.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
+          {/* Sale Details Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("form.saleInfo")}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 lg:grid-cols-2">
+              <FormField error={errors.warehouseId?.message}>
+                <Label>{t("fields.warehouse")} *</Label>
+                <Controller
+                  name="warehouseId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={t("fields.warehousePlaceholder")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {warehousesData?.data.map((warehouse) => (
+                          <SelectItem key={warehouse.id} value={warehouse.id}>
+                            {warehouse.name} ({warehouse.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
 
-            <FormField error={errors.contactId?.message}>
-              <Label>{t("fields.contact")} *</Label>
-              <Controller
-                name="contactId"
-                control={control}
-                render={({ field }) => (
-                  <ContactsSearchSelect
-                    value={field.value ?? ""}
-                    onValueChange={field.onChange}
-                    placeholder={t("fields.contactPlaceholder")}
-                    searchPlaceholder={tCommon("search")}
-                    emptyMessage={tCommon("noResults")}
-                    isActive={true}
+              <FormField error={errors.contactId?.message}>
+                <Label>{t("fields.contact")} *</Label>
+                <Controller
+                  name="contactId"
+                  control={control}
+                  render={({ field }) => (
+                    <ContactsSearchSelect
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      placeholder={t("fields.contactPlaceholder")}
+                      searchPlaceholder={tCommon("search")}
+                      emptyMessage={tCommon("noResults")}
+                      isActive={true}
+                    />
+                  )}
+                />
+              </FormField>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
+                <FormField error={errors.customerReference?.message}>
+                  <Label>{t("fields.customer")}</Label>
+                  <Input
+                    placeholder={t("fields.customerPlaceholder")}
+                    {...register("customerReference")}
                   />
-                )}
-              />
-            </FormField>
+                </FormField>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
-              <FormField error={errors.customerReference?.message}>
-                <Label>{t("fields.customer")}</Label>
-                <Input
-                  placeholder={t("fields.customerPlaceholder")}
-                  {...register("customerReference")}
+                <FormField error={errors.externalReference?.message}>
+                  <Label>{t("fields.externalReference")}</Label>
+                  <Input
+                    placeholder={t("fields.externalReferencePlaceholder")}
+                    {...register("externalReference")}
+                  />
+                </FormField>
+              </div>
+
+              <FormField error={errors.note?.message} className="lg:col-span-2">
+                <Label>{t("fields.note")}</Label>
+                <Textarea
+                  placeholder={t("fields.notePlaceholder")}
+                  rows={2}
+                  {...register("note")}
                 />
               </FormField>
+            </CardContent>
+          </Card>
 
-              <FormField error={errors.externalReference?.message}>
-                <Label>{t("fields.externalReference")}</Label>
-                <Input
-                  placeholder={t("fields.externalReferencePlaceholder")}
-                  {...register("externalReference")}
-                />
-              </FormField>
-            </div>
-
-            <FormField error={errors.note?.message} className="lg:col-span-2">
-              <Label>{t("fields.note")}</Label>
-              <Textarea
-                placeholder={t("fields.notePlaceholder")}
-                rows={2}
-                {...register("note")}
-              />
-            </FormField>
-          </CardContent>
-        </Card>
-
-        {/* Products Card */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle>{t("form.linesSection")}</CardTitle>
-              <div className="flex items-center gap-2">
-                <ProductScanButton
-                  onProductScanned={handleProductScanned}
-                  disabled={isSubmitting}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addLine}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("actions.addLine")}
-                </Button>
+          {/* Products Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle>{t("form.linesSection")}</CardTitle>
+                <div className="flex items-center gap-2">
+                  <ProductScanButton
+                    onProductScanned={handleProductScanned}
+                    disabled={isSubmitting}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addLine}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    {t("actions.addLine")}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {errors.lines?.message && (
-              <p className="mb-4 text-sm text-destructive">
-                {errors.lines.message}
-              </p>
-            )}
+            </CardHeader>
+            <CardContent>
+              {errors.lines?.message && (
+                <p className="mb-4 text-sm text-destructive">
+                  {errors.lines.message}
+                </p>
+              )}
 
-            {fields.length === 0 ? (
-              <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
-                {t("form.noLines")}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {fields.map((field, index) => {
-                  const lineType = watchedLines?.[index]?.lineType ?? "product";
-                  const isCombo = lineType === "combo";
+              {fields.length === 0 ? (
+                <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
+                  {t("form.noLines")}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {fields.map((field, index) => {
+                    const lineType =
+                      watchedLines?.[index]?.lineType ?? "product";
+                    const isCombo = lineType === "combo";
 
-                  return (
-                    <div
-                      key={field.id}
-                      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
-                    >
-                      <div className="flex-1 space-y-4">
-                        {/* Line type toggle */}
-                        <FormField>
-                          <Label>{t("form.lineType")}</Label>
-                          <Controller
-                            name={`lines.${index}.lineType`}
-                            control={control}
-                            render={({ field: typeField }) => (
-                              <Select
-                                value={typeField.value}
-                                onValueChange={(val) => {
-                                  typeField.onChange(val);
-                                  // Reset selection when switching types
-                                  setValue(`lines.${index}.productId`, "");
-                                  setValue(`lines.${index}.comboId`, "");
-                                  setValue(`lines.${index}.salePrice`, 0);
-                                }}
-                              >
-                                <SelectTrigger className="w-[180px]">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="product">
-                                    {t("form.lineTypeProduct")}
-                                  </SelectItem>
-                                  <SelectItem value="combo">
-                                    {t("form.lineTypeCombo")}
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
-                        </FormField>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                          {isCombo ? (
-                            /* Combo selector */
-                            <FormField
-                              error={
-                                (
-                                  errors.lines?.[index] as
-                                    | Record<string, { message?: string }>
-                                    | undefined
-                                )?.comboId?.message
-                              }
-                            >
-                              <Label>{t("fields.combo")} *</Label>
-                              <Controller
-                                name={`lines.${index}.comboId`}
-                                control={control}
-                                render={({ field: selectField }) => (
-                                  <SearchableSelect
-                                    options={comboOptions}
-                                    value={selectField.value ?? ""}
-                                    onValueChange={(val) =>
-                                      handleComboChange(index, val)
-                                    }
-                                    placeholder={t("fields.comboPlaceholder")}
-                                    searchPlaceholder={tCommon("search")}
-                                    emptyMessage={tCommon("noResults")}
-                                  />
-                                )}
-                              />
-                            </FormField>
-                          ) : (
-                            /* Product selector */
-                            <FormField
-                              error={
-                                (
-                                  errors.lines?.[index] as
-                                    | Record<string, { message?: string }>
-                                    | undefined
-                                )?.productId?.message
-                              }
-                            >
-                              <Label>{t("fields.product")} *</Label>
-                              <Controller
-                                name={`lines.${index}.productId`}
-                                control={control}
-                                render={({ field: selectField }) => (
-                                  <ProductSearchSelect
-                                    value={selectField.value ?? ""}
-                                    onValueChange={selectField.onChange}
-                                    placeholder={t("fields.productPlaceholder")}
-                                    searchPlaceholder={tCommon("search")}
-                                    emptyMessage={tCommon("noResults")}
-                                  />
-                                )}
-                              />
-                            </FormField>
-                          )}
-
-                          <FormField
-                            error={errors.lines?.[index]?.quantity?.message}
-                          >
-                            <Label>{t("fields.quantity")} *</Label>
-                            <Input
-                              type="number"
-                              min="1"
-                              {...register(`lines.${index}.quantity`, {
-                                valueAsNumber: true,
-                              })}
+                    return (
+                      <div
+                        key={field.id}
+                        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
+                      >
+                        <div className="flex-1 space-y-4">
+                          {/* Line type toggle */}
+                          <FormField>
+                            <Label>{t("form.lineType")}</Label>
+                            <Controller
+                              name={`lines.${index}.lineType`}
+                              control={control}
+                              render={({ field: typeField }) => (
+                                <Select
+                                  value={typeField.value}
+                                  onValueChange={(val) => {
+                                    typeField.onChange(val);
+                                    // Reset selection when switching types
+                                    setValue(`lines.${index}.productId`, "");
+                                    setValue(`lines.${index}.comboId`, "");
+                                    setValue(`lines.${index}.salePrice`, 0);
+                                  }}
+                                >
+                                  <SelectTrigger className="w-[180px]">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="product">
+                                      {t("form.lineTypeProduct")}
+                                    </SelectItem>
+                                    <SelectItem value="combo">
+                                      {t("form.lineTypeCombo")}
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              )}
                             />
                           </FormField>
 
-                          {isCombo ? (
-                            /* Combo price — readonly, auto-filled */
-                            <FormField>
-                              <Label>{t("fields.salePrice")}</Label>
-                              <Controller
-                                name={`lines.${index}.salePrice`}
-                                control={control}
-                                render={({ field: priceField }) => (
-                                  <CurrencyInput
-                                    value={priceField.value}
-                                    onChange={priceField.onChange}
-                                    disabled
-                                  />
-                                )}
-                              />
-                            </FormField>
-                          ) : (
-                            /* Product price — editable */
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            {isCombo ? (
+                              /* Combo selector */
+                              <FormField
+                                error={
+                                  (
+                                    errors.lines?.[index] as
+                                      | Record<string, { message?: string }>
+                                      | undefined
+                                  )?.comboId?.message
+                                }
+                              >
+                                <Label>{t("fields.combo")} *</Label>
+                                <Controller
+                                  name={`lines.${index}.comboId`}
+                                  control={control}
+                                  render={({ field: selectField }) => (
+                                    <SearchableSelect
+                                      options={comboOptions}
+                                      value={selectField.value ?? ""}
+                                      onValueChange={(val) =>
+                                        handleComboChange(index, val)
+                                      }
+                                      placeholder={t("fields.comboPlaceholder")}
+                                      searchPlaceholder={tCommon("search")}
+                                      emptyMessage={tCommon("noResults")}
+                                    />
+                                  )}
+                                />
+                              </FormField>
+                            ) : (
+                              /* Product selector */
+                              <FormField
+                                error={
+                                  (
+                                    errors.lines?.[index] as
+                                      | Record<string, { message?: string }>
+                                      | undefined
+                                  )?.productId?.message
+                                }
+                              >
+                                <Label>{t("fields.product")} *</Label>
+                                <Controller
+                                  name={`lines.${index}.productId`}
+                                  control={control}
+                                  render={({ field: selectField }) => (
+                                    <ProductSearchSelect
+                                      value={selectField.value ?? ""}
+                                      onValueChange={selectField.onChange}
+                                      placeholder={t(
+                                        "fields.productPlaceholder",
+                                      )}
+                                      searchPlaceholder={tCommon("search")}
+                                      emptyMessage={tCommon("noResults")}
+                                    />
+                                  )}
+                                />
+                              </FormField>
+                            )}
+
                             <FormField
-                              error={errors.lines?.[index]?.salePrice?.message}
+                              error={errors.lines?.[index]?.quantity?.message}
                             >
-                              <Label>{t("fields.salePrice")} *</Label>
-                              <Controller
-                                name={`lines.${index}.salePrice`}
-                                control={control}
-                                render={({ field: priceField }) => (
-                                  <CurrencyInput
-                                    value={priceField.value}
-                                    onChange={priceField.onChange}
-                                  />
-                                )}
+                              <Label>{t("fields.quantity")} *</Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                {...register(`lines.${index}.quantity`, {
+                                  valueAsNumber: true,
+                                })}
                               />
                             </FormField>
-                          )}
+
+                            {isCombo ? (
+                              /* Combo price — readonly, auto-filled */
+                              <FormField>
+                                <Label>{t("fields.salePrice")}</Label>
+                                <Controller
+                                  name={`lines.${index}.salePrice`}
+                                  control={control}
+                                  render={({ field: priceField }) => (
+                                    <CurrencyInput
+                                      value={priceField.value}
+                                      onChange={priceField.onChange}
+                                      disabled
+                                    />
+                                  )}
+                                />
+                              </FormField>
+                            ) : (
+                              /* Product price — editable */
+                              <FormField
+                                error={
+                                  errors.lines?.[index]?.salePrice?.message
+                                }
+                              >
+                                <Label>{t("fields.salePrice")} *</Label>
+                                <Controller
+                                  name={`lines.${index}.salePrice`}
+                                  control={control}
+                                  render={({ field: priceField }) => (
+                                    <CurrencyInput
+                                      value={priceField.value}
+                                      onChange={priceField.onChange}
+                                    />
+                                  )}
+                                />
+                              </FormField>
+                            )}
+                          </div>
                         </div>
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="mt-6"
+                          onClick={() => remove(index)}
+                          disabled={fields.length === 1}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="mt-6"
-                        onClick={() => remove(index)}
-                        disabled={fields.length === 1}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <Button asChild type="button" variant="outline">
-            <Link href="/dashboard/sales">{tCommon("cancel")}</Link>
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isSubmitting ? tCommon("loading") : tCommon("create")}
-          </Button>
-        </div>
-      </form>
+          {/* Actions */}
+          <div className="flex justify-end gap-3">
+            <Button asChild type="button" variant="outline">
+              <Link href="/dashboard/sales">{tCommon("cancel")}</Link>
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {isSubmitting ? tCommon("loading") : tCommon("create")}
+            </Button>
+          </div>
+        </form>
       </CompanyRequiredGuard>
     </div>
   );

@@ -107,7 +107,10 @@ export function ReturnDetail({ returnId }: ReturnDetailProps) {
           returnData.canConfirm ? (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button className="rounded-lg" disabled={confirmReturn.isPending}>
+                <Button
+                  className="rounded-lg"
+                  disabled={confirmReturn.isPending}
+                >
                   {confirmReturn.isPending ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : null}
@@ -119,7 +122,9 @@ export function ReturnDetail({ returnId }: ReturnDetailProps) {
                   <p className="text-xs font-semibold text-primary">
                     {t("title")}
                   </p>
-                  <AlertDialogTitle>{t("confirmReturn.title")}</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {t("confirmReturn.title")}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                     {t("confirmReturn.description")}
                   </AlertDialogDescription>
@@ -162,14 +167,18 @@ export function ReturnDetail({ returnId }: ReturnDetailProps) {
           <span className="text-sm text-muted-foreground">
             {t("fields.warehouse")}
           </span>
-          <span className="text-sm font-semibold">{returnData.warehouseName}</span>
+          <span className="text-sm font-semibold">
+            {returnData.warehouseName}
+          </span>
         </div>
         {returnData.saleNumber ? (
           <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3.5 py-2.5">
             <span className="text-sm text-muted-foreground">
               {t("fields.saleReference")}
             </span>
-            <span className="text-sm font-semibold">{returnData.saleNumber}</span>
+            <span className="text-sm font-semibold">
+              {returnData.saleNumber}
+            </span>
           </div>
         ) : null}
       </div>
@@ -245,14 +254,20 @@ export function ReturnDetail({ returnId }: ReturnDetailProps) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted text-xs font-semibold text-muted-foreground">
-                    <th className="h-10 px-3 text-left">{t("fields.product")}</th>
-                    <th className="h-10 px-3 text-left">{t("fields.quantity")}</th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.product")}
+                    </th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.quantity")}
+                    </th>
                     <th className="h-10 px-3 text-left">
                       {returnData.isCustomerReturn
                         ? t("fields.originalPrice")
                         : t("fields.originalCost")}
                     </th>
-                    <th className="h-10 px-3 text-left">{t("fields.lineTotal")}</th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.lineTotal")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

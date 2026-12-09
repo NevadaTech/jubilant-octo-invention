@@ -38,7 +38,10 @@ describe("loginResponseSchema", () => {
 
   it("Given: a session created before the backend sent orgId When: parsing Then: it still succeeds without orgId", () => {
     const { orgId: _orgId, ...user } = bffLoginResponse().data.user;
-    const response = { ...bffLoginResponse(), data: { ...bffLoginResponse().data, user } };
+    const response = {
+      ...bffLoginResponse(),
+      data: { ...bffLoginResponse().data, user },
+    };
 
     const parsed = loginResponseSchema.safeParse(response);
 
@@ -58,7 +61,10 @@ describe("loginResponseSchema", () => {
   it("Given: a response without accessTokenExpiresAt When: parsing Then: it fails on that field", () => {
     const { accessTokenExpiresAt: _expiry, ...data } = bffLoginResponse().data;
 
-    const parsed = loginResponseSchema.safeParse({ ...bffLoginResponse(), data });
+    const parsed = loginResponseSchema.safeParse({
+      ...bffLoginResponse(),
+      data,
+    });
 
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues.map((issue) => issue.path.join("."))).toEqual([
@@ -67,7 +73,9 @@ describe("loginResponseSchema", () => {
   });
 
   it("Given: a non-string orgId When: parsing Then: it fails on data.user.orgId", () => {
-    const parsed = loginResponseSchema.safeParse(bffLoginResponse({ orgId: 42 }));
+    const parsed = loginResponseSchema.safeParse(
+      bffLoginResponse({ orgId: 42 }),
+    );
 
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues.map((issue) => issue.path.join("."))).toEqual([

@@ -146,132 +146,134 @@ export function RoleList() {
               {t("error.loading")}
             </p>
           ) : (
-          <>
-          <PageHeader
-            title={t("list.title")}
-            action={
-              <PermissionGate permission={PERMISSIONS.ROLES_CREATE}>
-                <Button type="button" onClick={() => setIsFormOpen(true)}>
-                  {t("actions.new")}
-                </Button>
-              </PermissionGate>
-            }
-          />
-          <div className="w-full max-w-xs space-y-1">
-            <Label htmlFor="roles-search">{tCommon("search")}</Label>
-            <Input
-              id="roles-search"
-              placeholder={t("search.placeholder")}
-              value={searchValue}
-              onChange={(event) => setSearchValue(event.target.value)}
-            />
-          </div>
-
-          {isLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2, 3, 4].map((item) => (
-                <Skeleton key={item} className="h-16 w-full" />
-              ))}
-            </div>
-          ) : !filteredRoles?.length ? (
-            <div className="rounded-xl border border-border bg-card px-4 py-10 text-center">
-              <h2 className="text-lg font-semibold text-foreground">
-                {t("empty.title")}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("empty.description")}
-              </p>
-            </div>
-          ) : (
             <>
-              <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="h-[42px] bg-background text-left text-[13px] font-semibold text-muted-foreground">
-                      <th className="px-3 font-semibold" scope="col">
-                        {t("fields.name")}
-                      </th>
-                      <th className="px-3 font-semibold" scope="col">
-                        {t("fields.description")}
-                      </th>
-                      <th className="px-3 font-semibold" scope="col">
-                        {t("fields.system")}
-                      </th>
-                      <th className="w-12 px-3" scope="col">
-                        <span className="sr-only">{tCommon("actions")}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <PageHeader
+                title={t("list.title")}
+                action={
+                  <PermissionGate permission={PERMISSIONS.ROLES_CREATE}>
+                    <Button type="button" onClick={() => setIsFormOpen(true)}>
+                      {t("actions.new")}
+                    </Button>
+                  </PermissionGate>
+                }
+              />
+              <div className="w-full max-w-xs space-y-1">
+                <Label htmlFor="roles-search">{tCommon("search")}</Label>
+                <Input
+                  id="roles-search"
+                  placeholder={t("search.placeholder")}
+                  value={searchValue}
+                  onChange={(event) => setSearchValue(event.target.value)}
+                />
+              </div>
+
+              {isLoading ? (
+                <div className="space-y-3">
+                  {[0, 1, 2, 3, 4].map((item) => (
+                    <Skeleton key={item} className="h-16 w-full" />
+                  ))}
+                </div>
+              ) : !filteredRoles?.length ? (
+                <div className="rounded-xl border border-border bg-card px-4 py-10 text-center">
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {t("empty.title")}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("empty.description")}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="h-[42px] bg-background text-left text-[13px] font-semibold text-muted-foreground">
+                          <th className="px-3 font-semibold" scope="col">
+                            {t("fields.name")}
+                          </th>
+                          <th className="px-3 font-semibold" scope="col">
+                            {t("fields.description")}
+                          </th>
+                          <th className="px-3 font-semibold" scope="col">
+                            {t("fields.system")}
+                          </th>
+                          <th className="w-12 px-3" scope="col">
+                            <span className="sr-only">
+                              {tCommon("actions")}
+                            </span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRoles.map((role) => (
+                          <tr
+                            key={role.id}
+                            className="h-[52px] border-t border-border"
+                          >
+                            <td className="px-3">
+                              <button
+                                type="button"
+                                className="font-semibold text-foreground"
+                                onClick={() => openPermissions(role)}
+                              >
+                                {roleName(role)}
+                              </button>
+                              <span className="ml-2 text-xs font-semibold text-muted-foreground">
+                                {role.isActive
+                                  ? t("status.active")
+                                  : t("status.inactive")}
+                              </span>
+                            </td>
+                            <td className="px-3 text-muted-foreground">
+                              {role.description || "-"}
+                            </td>
+                            <td className="px-3">
+                              <RoleTypeBadge isSystem={role.isSystem} />
+                            </td>
+                            <td className="px-3 text-right">{actions(role)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="space-y-3 lg:hidden">
                     {filteredRoles.map((role) => (
-                      <tr
+                      <article
                         key={role.id}
-                        className="h-[52px] border-t border-border"
+                        className="rounded-xl border border-border bg-card p-3.5"
                       >
-                        <td className="px-3">
+                        <div className="flex items-start justify-between gap-3">
                           <button
                             type="button"
-                            className="font-semibold text-foreground"
+                            className="text-left"
                             onClick={() => openPermissions(role)}
                           >
-                            {roleName(role)}
+                            <p className="text-[15px] font-semibold text-foreground">
+                              {roleName(role)}
+                            </p>
+                            <p className="mt-0.5 text-[13px] text-muted-foreground">
+                              {role.description || "—"}
+                            </p>
                           </button>
-                          <span className="ml-2 text-xs font-semibold text-muted-foreground">
-                            {role.isActive
-                              ? t("status.active")
-                              : t("status.inactive")}
-                          </span>
-                        </td>
-                        <td className="px-3 text-muted-foreground">
-                          {role.description || "-"}
-                        </td>
-                        <td className="px-3">
                           <RoleTypeBadge isSystem={role.isSystem} />
-                        </td>
-                        <td className="px-3 text-right">{actions(role)}</td>
-                      </tr>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between">
+                          {role.isActive ? (
+                            <span />
+                          ) : (
+                            <span className="text-xs font-semibold text-muted-foreground">
+                              {t("status.inactive")}
+                            </span>
+                          )}
+                          {actions(role)}
+                        </div>
+                      </article>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="space-y-3 lg:hidden">
-                {filteredRoles.map((role) => (
-                  <article
-                    key={role.id}
-                    className="rounded-xl border border-border bg-card p-3.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        className="text-left"
-                        onClick={() => openPermissions(role)}
-                      >
-                        <p className="text-[15px] font-semibold text-foreground">
-                          {roleName(role)}
-                        </p>
-                        <p className="mt-0.5 text-[13px] text-muted-foreground">
-                          {role.description || "—"}
-                        </p>
-                      </button>
-                      <RoleTypeBadge isSystem={role.isSystem} />
-                    </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      {role.isActive ? (
-                        <span />
-                      ) : (
-                        <span className="text-xs font-semibold text-muted-foreground">
-                          {t("status.inactive")}
-                        </span>
-                      )}
-                      {actions(role)}
-                    </div>
-                  </article>
-                ))}
-              </div>
+                  </div>
+                </>
+              )}
             </>
-          )}
-          </>
           )}
         </div>
       )}

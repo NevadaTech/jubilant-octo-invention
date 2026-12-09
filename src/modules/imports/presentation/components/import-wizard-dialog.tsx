@@ -116,7 +116,10 @@ export function ImportWizardDialog({
   const currentStepIndex = STEPS.indexOf(step);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? undefined : handleClose())}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => (next ? undefined : handleClose())}
+    >
       <DialogContent className="max-h-[88vh] max-w-2xl overflow-hidden rounded-2xl p-0">
         <CompanyRequiredGuard active={requiresCompany}>
           <div className="flex max-h-[88vh] flex-col">

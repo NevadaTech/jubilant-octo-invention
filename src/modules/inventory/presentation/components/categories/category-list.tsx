@@ -110,7 +110,9 @@ export function CategoryList() {
             <CatalogEmpty
               title={t("empty.title")}
               description={t("empty.description")}
-              action={<Button onClick={() => open()}>{t("actions.new")}</Button>}
+              action={
+                <Button onClick={() => open()}>{t("actions.new")}</Button>
+              }
             />
           </div>
         ) : (
@@ -149,7 +151,10 @@ export function CategoryList() {
                 </thead>
                 <tbody>
                   {data.data.map((category) => (
-                    <tr key={category.id} className="border-b border-border last:border-b-0">
+                    <tr
+                      key={category.id}
+                      className="border-b border-border last:border-b-0"
+                    >
                       <td className="px-4 py-3">
                         <p className="text-sm font-semibold text-foreground">
                           {category.name}
@@ -168,8 +173,12 @@ export function CategoryList() {
                         {t("fields.products").toLowerCase()}
                       </td>
                       <td className="px-4 py-3">
-                        <CatalogStatus tone={category.isActive ? "success" : "muted"}>
-                          {category.isActive ? t("status.active") : t("status.inactive")}
+                        <CatalogStatus
+                          tone={category.isActive ? "success" : "muted"}
+                        >
+                          {category.isActive
+                            ? t("status.active")
+                            : t("status.inactive")}
                         </CatalogStatus>
                       </td>
                       <td className="px-4 py-3">
@@ -204,9 +213,15 @@ export function CategoryList() {
                   className="space-y-2 rounded-xl border border-border bg-card p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold text-foreground">{category.name}</p>
-                    <CatalogStatus tone={category.isActive ? "success" : "muted"}>
-                      {category.isActive ? t("status.active") : t("status.inactive")}
+                    <p className="font-semibold text-foreground">
+                      {category.name}
+                    </p>
+                    <CatalogStatus
+                      tone={category.isActive ? "success" : "muted"}
+                    >
+                      {category.isActive
+                        ? t("status.active")
+                        : t("status.inactive")}
                     </CatalogStatus>
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -262,7 +277,9 @@ export function CategoryList() {
         <AlertDialogContent className="shadow-none">
           <AlertDialogHeader className="text-left">
             <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("delete.description")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("delete.description")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
@@ -270,7 +287,9 @@ export function CategoryList() {
               onClick={handleDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteCategory.isPending ? tCommon("loading") : tCommon("delete")}
+              {deleteCategory.isPending
+                ? tCommon("loading")
+                : tCommon("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

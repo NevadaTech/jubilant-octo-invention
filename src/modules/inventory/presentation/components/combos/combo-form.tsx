@@ -117,127 +117,133 @@ export function ComboForm({ comboId }: ComboFormProps) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={isEditing ? t("form.editTitle") : t("form.createTitle")} />
+      <PageHeader
+        title={isEditing ? t("form.editTitle") : t("form.createTitle")}
+      />
       <Card className="shadow-none">
         <CardContent className="p-6">
-        {isLoadingCombo && isEditing ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <fieldset disabled={isSubmitting} className="space-y-4">
-              {mutationError && (
-                <div className="rounded-lg bg-error-100 p-3 text-sm text-destructive">
-                  {(
-                    mutationError as Error & {
-                      response?: { data?: { message?: string } };
-                    }
-                  )?.response?.data?.message || t("form.error")}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField error={errors.sku?.message}>
-                  <Label htmlFor="sku">{t("fields.sku")} *</Label>
-                  <div className="relative">
-                    <Input
-                      id="sku"
-                      placeholder={t("form.skuPlaceholder")}
-                      className="h-10 font-mono"
-                      disabled={isEditing}
-                      {...register("sku")}
-                    />
-                    {isEditing && (
-                      <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    )}
+          {isLoadingCombo && isEditing ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <fieldset disabled={isSubmitting} className="space-y-4">
+                {mutationError && (
+                  <div className="rounded-lg bg-error-100 p-3 text-sm text-destructive">
+                    {(
+                      mutationError as Error & {
+                        response?: { data?: { message?: string } };
+                      }
+                    )?.response?.data?.message || t("form.error")}
                   </div>
-                </FormField>
+                )}
 
-                <FormField error={errors.name?.message}>
-                  <Label htmlFor="name">{t("fields.name")} *</Label>
-                  <Input
-                    id="name"
-                    placeholder={t("form.namePlaceholder")}
-                    {...register("name")}
-                  />
-                </FormField>
-              </div>
-
-              <FormField error={errors.description?.message}>
-                <Label htmlFor="description">{t("fields.description")}</Label>
-                <Textarea
-                  id="description"
-                  placeholder={t("form.descriptionPlaceholder")}
-                  {...register("description")}
-                />
-              </FormField>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField error={errors.price?.message}>
-                  <Label htmlFor="price">{t("fields.price")} *</Label>
-                  <Controller
-                    name="price"
-                    control={control}
-                    render={({ field }) => (
-                      <CurrencyInput
-                        id="price"
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="0"
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField error={errors.sku?.message}>
+                    <Label htmlFor="sku">{t("fields.sku")} *</Label>
+                    <div className="relative">
+                      <Input
+                        id="sku"
+                        placeholder={t("form.skuPlaceholder")}
+                        className="h-10 font-mono"
+                        disabled={isEditing}
+                        {...register("sku")}
                       />
-                    )}
+                      {isEditing && (
+                        <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      )}
+                    </div>
+                  </FormField>
+
+                  <FormField error={errors.name?.message}>
+                    <Label htmlFor="name">{t("fields.name")} *</Label>
+                    <Input
+                      id="name"
+                      placeholder={t("form.namePlaceholder")}
+                      {...register("name")}
+                    />
+                  </FormField>
+                </div>
+
+                <FormField error={errors.description?.message}>
+                  <Label htmlFor="description">{t("fields.description")}</Label>
+                  <Textarea
+                    id="description"
+                    placeholder={t("form.descriptionPlaceholder")}
+                    {...register("description")}
                   />
                 </FormField>
 
-                <FormField error={errors.currency?.message}>
-                  <Label htmlFor="currency">{t("fields.currency")}</Label>
-                  <Controller
-                    name="currency"
-                    control={control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || "COP"}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="COP">COP</SelectItem>
-                          <SelectItem value="USD">USD</SelectItem>
-                          <SelectItem value="EUR">EUR</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </FormField>
-              </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField error={errors.price?.message}>
+                    <Label htmlFor="price">{t("fields.price")} *</Label>
+                    <Controller
+                      name="price"
+                      control={control}
+                      render={({ field }) => (
+                        <CurrencyInput
+                          id="price"
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="0"
+                        />
+                      )}
+                    />
+                  </FormField>
 
-              <ComboItemSelector
-                items={comboItems}
-                onChange={(newItems) => setValue("items", newItems)}
-                disabled={isSubmitting}
-                error={errors.items?.message || errors.items?.root?.message}
-              />
+                  <FormField error={errors.currency?.message}>
+                    <Label htmlFor="currency">{t("fields.currency")}</Label>
+                    <Controller
+                      name="currency"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value || "COP"}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="COP">COP</SelectItem>
+                            <SelectItem value="USD">USD</SelectItem>
+                            <SelectItem value="EUR">EUR</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </FormField>
+                </div>
 
-              <div className="flex justify-end gap-3 pt-4">
-                <Button type="button" variant="outline" onClick={handleCancel}>
-                  {tCommon("cancel")}
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? tCommon("loading")
-                    : isEditing
-                      ? tCommon("save")
-                      : tCommon("create")}
-                </Button>
-              </div>
-            </fieldset>
-          </form>
-        )}
-      </CardContent>
-    </Card>
+                <ComboItemSelector
+                  items={comboItems}
+                  onChange={(newItems) => setValue("items", newItems)}
+                  disabled={isSubmitting}
+                  error={errors.items?.message || errors.items?.root?.message}
+                />
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCancel}
+                  >
+                    {tCommon("cancel")}
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting
+                      ? tCommon("loading")
+                      : isEditing
+                        ? tCommon("save")
+                        : tCommon("create")}
+                  </Button>
+                </div>
+              </fieldset>
+            </form>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

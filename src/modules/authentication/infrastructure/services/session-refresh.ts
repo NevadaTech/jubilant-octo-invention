@@ -7,7 +7,11 @@ import { TokenService } from "@/modules/authentication/infrastructure/services/t
  * - expired: the refresh token is invalid (401/403); the session is over.
  * - unavailable: transient failure (rate limit, 5xx, offline); keep the session.
  */
-export type RefreshOutcome = "refreshed" | "rotated" | "expired" | "unavailable";
+export type RefreshOutcome =
+  | "refreshed"
+  | "rotated"
+  | "expired"
+  | "unavailable";
 
 const LOCK_NAME = "nevada-auth-refresh";
 
@@ -70,7 +74,7 @@ export function refreshSession(): Promise<RefreshOutcome> {
     if (!locks?.request) return requestRefresh();
     // The DOM typings model the result as Promise<Promise<T>>; awaiting
     // twice is a no-op at runtime and satisfies the type.
-    return await (await locks.request(LOCK_NAME, requestRefresh));
+    return await await locks.request(LOCK_NAME, requestRefresh);
   })();
 
   inFlight = run.finally(() => {

@@ -1,0 +1,6 @@
+
+# Agent tooling and specs (not product code)
+.agents/
+.atl/
+openspec/
+.impeccable/

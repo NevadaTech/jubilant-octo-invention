@@ -36,8 +36,11 @@ export function CompanyRequiredGuard({
       setSelectedCompany(companies[0].id);
       return;
     }
-    const trigger = [...document.querySelectorAll("[data-company-selector]")].find(
-      (node) => node instanceof HTMLButtonElement && node.getClientRects().length > 0,
+    const trigger = [
+      ...document.querySelectorAll("[data-company-selector]"),
+    ].find(
+      (node) =>
+        node instanceof HTMLButtonElement && node.getClientRects().length > 0,
     );
     if (trigger instanceof HTMLButtonElement) {
       trigger.focus();

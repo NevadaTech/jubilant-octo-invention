@@ -14,7 +14,10 @@ export const UPSTREAM_TIMEOUT_BODY = {
  * True when a failed backend call (fetch or body read) was aborted by its
  * timeout signal, as opposed to a network error.
  */
-export function isUpstreamTimeout(error: unknown, signal: AbortSignal): boolean {
+export function isUpstreamTimeout(
+  error: unknown,
+  signal: AbortSignal,
+): boolean {
   if (signal.aborted) return true;
   return error instanceof Error && error.name === "TimeoutError";
 }

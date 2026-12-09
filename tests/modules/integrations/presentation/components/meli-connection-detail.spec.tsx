@@ -372,9 +372,7 @@ describe("MeliConnectionDetail", () => {
   it("Given: connection without fullWarehouseId When: rendering Then: should show not configured", () => {
     render(<MeliConnectionDetail connectionId="conn-meli-1" />);
 
-    expect(
-      screen.getByText("detail.fulfillmentWarehouse"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("detail.fulfillmentWarehouse")).toBeInTheDocument();
     expect(screen.getByText("detail.notConfigured")).toBeInTheDocument();
   });
 
@@ -391,9 +389,7 @@ describe("MeliConnectionDetail", () => {
 
     render(<MeliConnectionDetail connectionId="conn-meli-1" />);
 
-    expect(
-      screen.getByText("detail.fulfillmentWarehouse"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("detail.fulfillmentWarehouse")).toBeInTheDocument();
     expect(screen.getByText("Fulfillment Center")).toBeInTheDocument();
   });
 });

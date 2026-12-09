@@ -306,7 +306,9 @@ describe("proxyToBackend client IP forwarding", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
-    const headers = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers);
+    const headers = new Headers(
+      (fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers,
+    );
     expect(headers.get("x-client-ip")).toBe("203.0.113.7");
     expect(headers.get("x-bff-secret")).toBe("s3cret");
   });
@@ -323,7 +325,9 @@ describe("proxyToBackend client IP forwarding", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
-    const headers = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers);
+    const headers = new Headers(
+      (fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers,
+    );
     expect(headers.get("x-client-ip")).toBeNull();
     expect(headers.get("x-bff-secret")).toBeNull();
   });

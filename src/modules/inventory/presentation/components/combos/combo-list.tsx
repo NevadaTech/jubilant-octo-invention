@@ -54,7 +54,10 @@ function ComboActions({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Link href={`/dashboard/inventory/combos/${combo.id}`} className={catalogTextAction}>
+      <Link
+        href={`/dashboard/inventory/combos/${combo.id}`}
+        className={catalogTextAction}
+      >
         {t("actions.view")}
       </Link>
       <PermissionGate permission={PERMISSIONS.COMBOS_UPDATE}>
@@ -145,7 +148,9 @@ export function ComboList() {
           action={
             <PermissionGate permission={PERMISSIONS.COMBOS_CREATE}>
               <Button asChild>
-                <Link href="/dashboard/inventory/combos/new">{t("actions.new")}</Link>
+                <Link href="/dashboard/inventory/combos/new">
+                  {t("actions.new")}
+                </Link>
               </Button>
             </PermissionGate>
           }
@@ -163,7 +168,9 @@ export function ComboList() {
               action={
                 <PermissionGate permission={PERMISSIONS.COMBOS_CREATE}>
                   <Button asChild>
-                    <Link href="/dashboard/inventory/combos/new">{t("actions.new")}</Link>
+                    <Link href="/dashboard/inventory/combos/new">
+                      {t("actions.new")}
+                    </Link>
                   </Button>
                 </PermissionGate>
               }
@@ -186,10 +193,18 @@ export function ComboList() {
                 </thead>
                 <tbody>
                   {data.data.map((combo) => (
-                    <tr key={combo.id} className="border-b border-border last:border-b-0">
-                      <td className="px-3 py-3 font-mono text-sm text-foreground">{combo.sku}</td>
+                    <tr
+                      key={combo.id}
+                      className="border-b border-border last:border-b-0"
+                    >
+                      <td className="px-3 py-3 font-mono text-sm text-foreground">
+                        {combo.sku}
+                      </td>
                       <td className="px-3 py-3 text-sm font-semibold text-foreground">
-                        <Link href={`/dashboard/inventory/combos/${combo.id}`} className="hover:underline">
+                        <Link
+                          href={`/dashboard/inventory/combos/${combo.id}`}
+                          className="hover:underline"
+                        >
                           {combo.name}
                         </Link>
                       </td>
@@ -197,16 +212,25 @@ export function ComboList() {
                         {formatCurrency(combo.price, combo.currency)}
                       </td>
                       <td className="px-3 py-3">
-                        <CatalogStatus tone={combo.isActive ? "success" : "muted"}>
-                          {combo.isActive ? t("status.active") : t("status.inactive")}
+                        <CatalogStatus
+                          tone={combo.isActive ? "success" : "muted"}
+                        >
+                          {combo.isActive
+                            ? t("status.active")
+                            : t("status.inactive")}
                         </CatalogStatus>
                       </td>
-                      <td className="px-3 py-3 text-sm text-foreground">{combo.items.length}</td>
+                      <td className="px-3 py-3 text-sm text-foreground">
+                        {combo.items.length}
+                      </td>
                       <td className="px-3 py-3 text-sm text-muted-foreground">
                         {formatDateShort(combo.createdAt)}
                       </td>
                       <td className="px-3 py-3">
-                        <ComboActions combo={combo} onDeactivate={setConfirmId} />
+                        <ComboActions
+                          combo={combo}
+                          onDeactivate={setConfirmId}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -216,16 +240,24 @@ export function ComboList() {
 
             <div className="space-y-3 lg:hidden">
               {data.data.map((combo) => (
-                <article key={combo.id} className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <article
+                  key={combo.id}
+                  className="space-y-2 rounded-xl border border-border bg-card p-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-foreground">{combo.name}</p>
+                      <p className="font-semibold text-foreground">
+                        {combo.name}
+                      </p>
                       <p className="font-mono text-sm text-muted-foreground">
-                        {combo.sku} · {formatCurrency(combo.price, combo.currency)}
+                        {combo.sku} ·{" "}
+                        {formatCurrency(combo.price, combo.currency)}
                       </p>
                     </div>
                     <CatalogStatus tone={combo.isActive ? "success" : "muted"}>
-                      {combo.isActive ? t("status.active") : t("status.inactive")}
+                      {combo.isActive
+                        ? t("status.active")
+                        : t("status.inactive")}
                     </CatalogStatus>
                   </div>
                   <ComboActions combo={combo} onDeactivate={setConfirmId} />
@@ -242,7 +274,10 @@ export function ComboList() {
               onPageSizeChange={handlePageSizeChange}
               showingLabel={tCommon("pagination.showing", {
                 from: (data.pagination.page - 1) * data.pagination.limit + 1,
-                to: Math.min(data.pagination.page * data.pagination.limit, data.pagination.total),
+                to: Math.min(
+                  data.pagination.page * data.pagination.limit,
+                  data.pagination.total,
+                ),
                 total: data.pagination.total,
               })}
               perPageLabel={tCommon("pagination.perPage")}
@@ -252,11 +287,16 @@ export function ComboList() {
         )}
       </div>
 
-      <AlertDialog open={confirmId !== null} onOpenChange={(open) => !open && setConfirmId(null)}>
+      <AlertDialog
+        open={confirmId !== null}
+        onOpenChange={(open) => !open && setConfirmId(null)}
+      >
         <AlertDialogContent className="shadow-none">
           <AlertDialogHeader className="text-left">
             <AlertDialogTitle>{t("confirm.deactivate.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("confirm.deactivate.description")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("confirm.deactivate.description")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deactivateCombo.isPending}>

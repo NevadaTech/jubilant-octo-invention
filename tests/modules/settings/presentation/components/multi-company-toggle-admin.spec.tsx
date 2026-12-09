@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  act,
+  fireEvent,
+} from "@testing-library/react";
 import { createQueryWrapper } from "@tests/utils/create-query-wrapper";
 
 // S9 — admin-only multi-company switch with confirmation.
@@ -59,7 +65,9 @@ function seedUser(roles: string[], multiCompanyEnabled: boolean): StoredUser {
 function GateProbe() {
   const { multiCompanyEnabled } = useOrgSettings();
   return (
-    <span data-testid="gate">{multiCompanyEnabled ? "gate-on" : "gate-off"}</span>
+    <span data-testid="gate">
+      {multiCompanyEnabled ? "gate-on" : "gate-off"}
+    </span>
   );
 }
 
@@ -157,7 +165,9 @@ describe("MultiCompanyToggle — admin switch (S9)", () => {
     renderToggle();
 
     fireEvent.click(getSwitch());
-    fireEvent.click(screen.getByRole("button", { name: "multiCompany.confirm" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "multiCompany.confirm" }),
+    );
 
     await waitFor(() =>
       expect(mockToggleMultiCompany).toHaveBeenCalledWith(true),
@@ -186,7 +196,9 @@ describe("MultiCompanyToggle — admin switch (S9)", () => {
     renderToggle();
 
     fireEvent.click(getSwitch());
-    fireEvent.click(screen.getByRole("button", { name: "multiCompany.confirm" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "multiCompany.confirm" }),
+    );
 
     await waitFor(() =>
       expect(mockToggleMultiCompany).toHaveBeenCalledWith(false),
@@ -207,7 +219,9 @@ describe("MultiCompanyToggle — admin switch (S9)", () => {
     renderToggle();
 
     fireEvent.click(getSwitch());
-    fireEvent.click(screen.getByRole("button", { name: "multiCompany.confirm" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "multiCompany.confirm" }),
+    );
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(getSwitch()).toBeEnabled());

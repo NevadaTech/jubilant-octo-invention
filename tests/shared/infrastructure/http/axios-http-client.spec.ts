@@ -475,7 +475,10 @@ describe("AxiosHttpClient", () => {
     });
 
     it("Given: a 401 on a non-auth endpoint When: refresh fails with 401 Then: should announce the expired session", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: false, status: 401 }),
+      );
       const dispatchSpy = vi.fn();
       vi.stubGlobal("window", { dispatchEvent: dispatchSpy });
 
@@ -532,16 +535,24 @@ describe("AxiosHttpClient", () => {
     it("Given: a 401 When: the BFF says another tab already rotated the token (409) Then: should replay the request without ending the session", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn().mockResolvedValue({ ok: false, status: 409, json: () => Promise.resolve({}) }),
+        vi.fn().mockResolvedValue({
+          ok: false,
+          status: 409,
+          json: () => Promise.resolve({}),
+        }),
       );
       const dispatchSpy = vi.fn();
       vi.stubGlobal("window", { dispatchEvent: dispatchSpy });
-      const instanceCall = vi.fn().mockResolvedValue(axiosResponse({ replayed: true }));
+      const instanceCall = vi
+        .fn()
+        .mockResolvedValue(axiosResponse({ replayed: true }));
       Object.assign(client as unknown as { instance: unknown }, {
         instance: Object.assign(instanceCall, mockAxiosInstance),
       });
       // Re-register interceptors against the callable instance
-      (client as unknown as { setupInterceptors: () => void }).setupInterceptors();
+      (
+        client as unknown as { setupInterceptors: () => void }
+      ).setupInterceptors();
 
       const error = {
         response: { status: 401 },
@@ -557,9 +568,7 @@ describe("AxiosHttpClient", () => {
     });
 
     it("Given: a failed refresh When: the next 401 arrives Then: should refresh again instead of reusing the failure", async () => {
-      const mockFetch = vi
-        .fn()
-        .mockResolvedValue({ ok: false, status: 503 });
+      const mockFetch = vi.fn().mockResolvedValue({ ok: false, status: 503 });
       vi.stubGlobal("fetch", mockFetch);
       vi.stubGlobal("window", { dispatchEvent: vi.fn() });
 

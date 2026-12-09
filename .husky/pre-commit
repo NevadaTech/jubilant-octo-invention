@@ -1,1 +1,4 @@
-bun run lint && bun run build && bun run test:run
+# Light pre-commit (NEV-163): lint and format only the staged files.
+# The build, type-check and the full test suite run in CI.
+# --concurrent false runs ESLint before Prettier on the same file.
+bunx lint-staged --concurrent false

@@ -330,14 +330,43 @@ npm run format:check     # Check formatting
 npm run type-check       # TypeScript check
 npm run quality          # type-check + lint + format:check
 
-# Testing (~227 suites, ~1,921 tests)
-npm run test             # Vitest (unit tests) with coverage
+# Testing (~360 suites, ~4,170 tests)
+npm run test             # Vitest (unit tests) with coverage and thresholds
+npm run test:ci          # Same as CI: coverage, thresholds, --maxWorkers=2
 npm run test:run         # Vitest single run
 npm run test:watch       # Vitest in watch mode
 npm run test:e2e         # Playwright E2E
 npm run test:e2e:ui      # Playwright with UI
 npm run test:e2e:headed  # Playwright with visible browser
 ```
+
+### Coverage thresholds
+
+`vitest.config.ts` sets coverage thresholds, so `npm run test` and
+`npm run test:ci` fail below them. The BFF routes (`src/app/api/**`) and the
+middleware (`src/proxy.ts`) are measured and have their own, higher bar. Each
+threshold sits about two points under the value measured when it was set;
+raise them as coverage grows.
+
+### Pre-commit hook
+
+Husky runs `bunx lint-staged` (Bun required): ESLint `--fix` on staged
+`src/**/*.{ts,tsx}` files and Prettier on staged files. The build, type-check,
+`format:check` and the full test suite run in CI, not on commit.
+
+### CI
+
+`.github/workflows/ci.yml` runs `quality` (type-check, lint, `format:check`),
+`test` (`test:ci`), `build`, `docker` and `e2e`.
+
+The `e2e` job runs the Playwright specs against the real backend: it checks out
+`NevadaTech/improved-parakeet` (branch `main`, or the `BACKEND_REF` repository
+variable), starts Postgres 16 and Redis 7 as service containers, applies the
+migrations, seeds the demo data (`db:seed:demo`, the organization and users in
+`tests/e2e/fixtures/test-data.ts`), and serves the API on `:8080`. Playwright
+then starts the production build (`bun run start`). The backend repository is
+private, so the job needs a `BACKEND_REPO_TOKEN` secret with read access to it;
+without it the job fails with an explicit error.
 
 ### Docker image
 

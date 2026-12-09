@@ -250,9 +250,7 @@ describe("ImportProgress", () => {
 
     render(<ImportProgress batchId="batch-1" />);
 
-    expect(
-      screen.queryByText("errorReport.download"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("errorReport.download")).not.toBeInTheDocument();
   });
 
   it("Given: a failed batch without errorMessage When: rendering Then: should not show error text", () => {

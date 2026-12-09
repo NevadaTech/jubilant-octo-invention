@@ -71,7 +71,10 @@ export function ComboItemSelector({
             </div>
 
             <div className="w-24 space-y-1">
-              <Label htmlFor={`combo-qty-${index}`} className="text-xs font-semibold text-muted-foreground">
+              <Label
+                htmlFor={`combo-qty-${index}`}
+                className="text-xs font-semibold text-muted-foreground"
+              >
                 {t("fields.quantity")}
               </Label>
               <Input

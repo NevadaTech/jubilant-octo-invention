@@ -224,30 +224,18 @@ describe("ImportWizardDialog", () => {
   it("Given: STOCK import and selectedCompanyId null When: rendering Then: blocks preview and shows required-company copy", () => {
     mockSelectedCompanyId = null;
 
-    render(
-      <ImportWizardDialog
-        {...defaultProps}
-        schema={STOCK_SCHEMA}
-      />,
-    );
+    render(<ImportWizardDialog {...defaultProps} schema={STOCK_SCHEMA} />);
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByText("requiredCompany.title")).toBeInTheDocument();
     expect(screen.getByText("requiredCompany.description")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /runDryRun/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: /runDryRun/i })).toBeDisabled();
   });
 
   it("Given: STOCK import and specific company When: validating Then: preview receives company bind", async () => {
     mockSelectedCompanyId = "company-42";
 
-    render(
-      <ImportWizardDialog
-        {...defaultProps}
-        schema={STOCK_SCHEMA}
-      />,
-    );
+    render(<ImportWizardDialog {...defaultProps} schema={STOCK_SCHEMA} />);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
@@ -273,17 +261,13 @@ describe("ImportWizardDialog", () => {
     render(<ImportWizardDialog {...defaultProps} schema={PRODUCTS_SCHEMA} />);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /runDryRun/i }),
-    ).toBeDisabled(); // still disabled: no file yet
+    expect(screen.getByRole("button", { name: /runDryRun/i })).toBeDisabled(); // still disabled: no file yet
   });
 
   it("Given: SALES import and selectedCompanyId null When: rendering Then: blocks preview and shows required-company copy", () => {
     mockSelectedCompanyId = null;
 
-    render(
-      <ImportWizardDialog {...defaultProps} schema={SALES_SCHEMA} />,
-    );
+    render(<ImportWizardDialog {...defaultProps} schema={SALES_SCHEMA} />);
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByText("requiredCompany.title")).toBeInTheDocument();

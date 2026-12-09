@@ -43,13 +43,7 @@ function formatCurrency(amount: number, currency = "COP"): string {
   }).format(amount);
 }
 
-function FactRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function FactRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -193,7 +187,9 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold text-foreground">{t("detail.pricing")}</h2>
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("detail.pricing")}
+          </h2>
           <dl className="space-y-3">
             <FactRow
               label={t("fields.price")}
@@ -203,7 +199,9 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
           </dl>
         </section>
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold text-foreground">{t("detail.dates")}</h2>
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("detail.dates")}
+          </h2>
           <dl className="space-y-3">
             <FactRow
               label={t("detail.createdAt")}
@@ -218,10 +216,15 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
       </div>
 
       <section className={`${catalogPanel} p-4`}>
-        <h2 className="text-sm font-semibold text-foreground">{t("detail.items")}</h2>
+        <h2 className="text-sm font-semibold text-foreground">
+          {t("detail.items")}
+        </h2>
         <ul className="mt-3 divide-y divide-border">
           {combo.items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-4 py-3">
+            <li
+              key={item.id}
+              className="flex items-center justify-between gap-4 py-3"
+            >
               <div>
                 <p className="text-sm font-semibold text-foreground">
                   {item.productName || item.productId}
@@ -231,17 +234,20 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
                 </p>
               </div>
               <p className="text-sm text-muted-foreground">
-                <span>{t("fields.quantity")}</span>{" "}
-                <span>{item.quantity}</span>
+                <span>{t("fields.quantity")}</span> <span>{item.quantity}</span>
               </p>
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted-foreground">{t("detail.stockLimit")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("detail.stockLimit")}
+        </p>
       </section>
 
       <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold text-foreground">{t("detail.availability")}</h2>
+        <h2 className="text-sm font-semibold text-foreground">
+          {t("detail.availability")}
+        </h2>
         {isLoadingAvailability ? (
           <div className="space-y-3">
             {[...Array(2)].map((_, i) => (
@@ -255,8 +261,13 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
         ) : comboAvailability?.availability?.length ? (
           <ul className="divide-y divide-border">
             {comboAvailability.availability.map((wh) => (
-              <li key={wh.warehouseId} className="flex items-center justify-between py-3">
-                <span className="text-sm text-foreground">{wh.warehouseName}</span>
+              <li
+                key={wh.warehouseId}
+                className="flex items-center justify-between py-3"
+              >
+                <span className="text-sm text-foreground">
+                  {wh.warehouseName}
+                </span>
                 <CatalogStatus tone={wh.available > 0 ? "success" : "danger"}>
                   {wh.available}
                 </CatalogStatus>
@@ -264,7 +275,9 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("detail.noAvailability")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("detail.noAvailability")}
+          </p>
         )}
       </section>
 

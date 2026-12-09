@@ -46,13 +46,7 @@ function formatCurrency(amount: number, currency = "USD"): string {
   }).format(amount);
 }
 
-function Fact({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="space-y-1 rounded-xl border border-border bg-card px-3.5 py-3">
       <p className="text-sm text-muted-foreground">{label}</p>
@@ -61,13 +55,7 @@ function Fact({
   );
 }
 
-function FactRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function FactRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -178,7 +166,9 @@ export function ProductDetail({ productId }: ProductDetailProps) {
     <div className="space-y-4">
       <PageHeader
         title={product.name}
-        description={[product.sku, product.companyName].filter(Boolean).join(" · ")}
+        description={[product.sku, product.companyName]
+          .filter(Boolean)
+          .join(" · ")}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
@@ -195,7 +185,9 @@ export function ProductDetail({ productId }: ProductDetailProps) {
               {toggleStatus.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : null}
-              {product.isActive ? t("actions.deactivate") : t("actions.activate")}
+              {product.isActive
+                ? t("actions.deactivate")
+                : t("actions.activate")}
             </Button>
           </div>
         }
@@ -298,7 +290,10 @@ export function ProductDetail({ productId }: ProductDetailProps) {
           }
         />
         <Fact label={t("detail.profit")} value={formatCurrency(profit)} />
-        <Fact label={t("detail.totalStock")} value={totalStock.toLocaleString()} />
+        <Fact
+          label={t("detail.totalStock")}
+          value={totalStock.toLocaleString()}
+        />
         <Fact
           label={t("fields.minStock")}
           value={minStock > 0 ? minStock.toString() : "—"}
@@ -334,12 +329,17 @@ export function ProductDetail({ productId }: ProductDetailProps) {
                 )
               }
             />
-            <FactRow label={t("fields.brand")} value={product.brandName || "—"} />
+            <FactRow
+              label={t("fields.brand")}
+              value={product.brandName || "—"}
+            />
             <FactRow
               label={t("fields.barcode")}
               value={
                 product.barcode ? (
-                  <span className="font-mono tracking-wider">{product.barcode}</span>
+                  <span className="font-mono tracking-wider">
+                    {product.barcode}
+                  </span>
                 ) : (
                   "—"
                 )
@@ -462,7 +462,9 @@ function ProductReorderRules({
     <>
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="text-base">{t("detail.reorderRules")}</CardTitle>
+          <CardTitle className="text-base">
+            {t("detail.reorderRules")}
+          </CardTitle>
           {availableWarehouses.length > 0 && (
             <WarehouseAddDropdown
               warehouses={availableWarehouses}
