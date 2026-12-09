@@ -134,6 +134,23 @@ function nonceOf(csp: string | null): string | undefined {
 }
 
 describe("proxy sets a per-request CSP nonce (NEV-161)", () => {
+  it("Given: client-supplied x-nonce and CSP request headers When: proxied Then: the render receives only the server nonce", () => {
+    const req = new NextRequest("https://app.example.com/es/login", {
+      headers: {
+        "x-nonce": "EVIL",
+        "content-security-policy": "script-src 'nonce-EVIL'",
+      },
+    });
+
+    const response = proxy(req);
+    const csp = response.headers.get("content-security-policy") ?? "";
+    const headers = forwarded(response);
+
+    expect(csp).not.toContain("EVIL");
+    expect(headers?.["x-nonce"]).toBe(nonceOf(csp));
+    expect(headers?.["content-security-policy"]).toBe(csp);
+  });
+
   it.each([
     [
       "pass-through on a protected route",
