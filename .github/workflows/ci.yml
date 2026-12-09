@@ -93,6 +93,11 @@ jobs:
         with:
           bun-version: 1.4.5
 
+      # Prisma 7 and the tsx seed run on Node; pin a version it supports.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Start the backend on :8080 (migrate, seed demo data, build, run)
         working-directory: backend
         env:
