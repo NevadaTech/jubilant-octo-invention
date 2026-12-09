@@ -4,18 +4,17 @@ import type {
   WarehouseRepositoryPort,
   PaginatedResult,
 } from "@/modules/inventory/application/ports/warehouse.repository.port";
+// NEV-154 pilot: the request and response types below are derived from the
+// generated OpenAPI contract types (see warehouse.dto.ts).
 import type {
   WarehouseListResponseDto,
-  WarehouseResponseDto,
+  WarehouseDetailResponseDto,
+  CreateWarehouseResponseDto,
   CreateWarehouseDto,
   UpdateWarehouseDto,
   WarehouseFilters,
 } from "@/modules/inventory/application/dto/warehouse.dto";
 import { WarehouseMapper } from "@/modules/inventory/application/mappers/warehouse.mapper";
-
-interface ApiResponse<T> {
-  data: T;
-}
 
 export class WarehouseApiAdapter implements WarehouseRepositoryPort {
   private readonly basePath = "/inventory/warehouses";
@@ -38,7 +37,7 @@ export class WarehouseApiAdapter implements WarehouseRepositoryPort {
 
   async findById(id: string): Promise<Warehouse | null> {
     try {
-      const response = await apiClient.get<ApiResponse<WarehouseResponseDto>>(
+      const response = await apiClient.get<WarehouseDetailResponseDto>(
         `${this.basePath}/${id}`,
       );
       return WarehouseMapper.toDomain(response.data.data);
@@ -51,7 +50,7 @@ export class WarehouseApiAdapter implements WarehouseRepositoryPort {
   }
 
   async create(data: CreateWarehouseDto): Promise<Warehouse> {
-    const response = await apiClient.post<ApiResponse<WarehouseResponseDto>>(
+    const response = await apiClient.post<CreateWarehouseResponseDto>(
       this.basePath,
       data,
     );
@@ -59,7 +58,7 @@ export class WarehouseApiAdapter implements WarehouseRepositoryPort {
   }
 
   async update(id: string, data: UpdateWarehouseDto): Promise<Warehouse> {
-    const response = await apiClient.put<ApiResponse<WarehouseResponseDto>>(
+    const response = await apiClient.put<WarehouseDetailResponseDto>(
       `${this.basePath}/${id}`,
       data,
     );

@@ -338,6 +338,10 @@ npm run test:watch       # Vitest in watch mode
 npm run test:e2e         # Playwright E2E
 npm run test:e2e:ui      # Playwright with UI
 npm run test:e2e:headed  # Playwright with visible browser
+
+# API contract (see "API contract types")
+bun run api:sync         # Copy the backend contract and regenerate the types
+bun run api:check        # Generated types match the committed snapshot
 ```
 
 ### Coverage thresholds
@@ -356,8 +360,10 @@ Husky runs `bunx lint-staged` (Bun required): ESLint `--fix` on staged
 
 ### CI
 
-`.github/workflows/ci.yml` runs `quality` (type-check, lint, `format:check`),
-`test` (`test:ci`), `build`, `docker` and `e2e`.
+`.github/workflows/ci.yml` runs `quality` (type-check, lint, `format:check`,
+`api:check`), `contract` (`api:check:contract`, see
+[API contract types](#api-contract-types)), `test` (`test:ci`), `build`,
+`docker` and `e2e`.
 
 The `e2e` job runs the Playwright specs against the real backend: it checks out
 `NevadaTech/improved-parakeet` (branch `main`, or the `BACKEND_REF` repository
@@ -442,6 +448,40 @@ Browser requests go to the same-origin BFF proxy `/api/proxy/<path>`, which read
 | `X-Organization-Slug` | Slug of the active organization |
 | `X-Organization-ID`   | ID of the active organization   |
 | `X-User-ID`           | ID of the authenticated user    |
+
+### API contract types
+
+The backend publishes its OpenAPI contract as `docs/api/openapi.json` (also the
+`openapi` artifact of its CI). This repository commits a snapshot of it at
+`src/shared/infrastructure/api/openapi.json` and generates TypeScript types
+from it with `openapi-typescript` into `src/shared/infrastructure/api/schema.d.ts`.
+Neither file is edited by hand, and Prettier and ESLint skip both.
+`src/shared/infrastructure/api/index.ts` exposes helpers
+(`ApiSchemas`, `ApiResponseBody`, `ApiRequestBody`) for adapters.
+
+```bash
+bun run api:sync            # Copy the backend contract and regenerate the types
+bun run api:types           # Regenerate schema.d.ts from the committed snapshot
+bun run api:check           # Fail if schema.d.ts does not match the snapshot
+bun run api:check:contract  # Fail if the snapshot differs from the backend contract
+```
+
+`api:sync` and `api:check:contract` read `../improved-parakeet/docs/api/openapi.json`
+(a backend checkout next to this one); set `OPENAPI_CONTRACT_PATH` to read
+another file. To refresh after a backend change: update the backend checkout,
+run `bun run api:sync`, fix the type errors it surfaces, and commit both files.
+
+In CI, the `quality` job runs `api:check`, and the `contract` job checks out
+`NevadaTech/improved-parakeet` (branch `main`, or the `BACKEND_REF` variable,
+with the `BACKEND_REPO_TOKEN` secret, like `e2e`) and runs `api:check:contract`,
+so a backend contract change fails the frontend build until the snapshot is
+synced.
+
+The warehouses module (`src/modules/inventory/application/dto/warehouse.dto.ts`)
+is the pilot: its API DTOs are derived from the generated types, with each
+place where the client and the contract disagree documented in that file.
+Most other endpoints do not declare their response schemas in the contract
+yet, so their modules keep hand-written DTOs.
 
 ---
 
