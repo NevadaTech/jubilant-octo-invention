@@ -350,6 +350,10 @@ npm run test:coverage    # Vitest con cobertura
 npm run test:e2e         # Playwright E2E
 npm run test:e2e:ui      # Playwright con UI
 npm run test:e2e:headed  # Playwright con navegador visible
+
+# Contrato de la API (ver "Tipos del Contrato de la API")
+bun run api:sync         # Copia el contrato del backend y regenera los tipos
+bun run api:check        # Los tipos generados coinciden con la copia
 ```
 
 ### Imagen Docker
@@ -437,6 +441,41 @@ La mayoria de los endpoints del backend siguen uno de estos formatos:
 | `{ data: T[], pagination }`                         | Listas de inventario                      |
 | `{ success, message, data, timestamp }`             | Auth, ventas, devoluciones, integraciones |
 | `{ success, message, data, pagination, timestamp }` | Listas de auth, ventas, devoluciones      |
+
+### Tipos del Contrato de la API
+
+El backend publica su contrato OpenAPI en `docs/api/openapi.json` (tambien es
+el artefacto `openapi` de su CI). Este repositorio guarda una copia en
+`src/shared/infrastructure/api/openapi.json` y genera tipos TypeScript a partir
+de ella con `openapi-typescript` en `src/shared/infrastructure/api/schema.d.ts`.
+Ninguno de los dos se edita a mano, y Prettier y ESLint los ignoran.
+`src/shared/infrastructure/api/index.ts` expone helpers
+(`ApiSchemas`, `ApiResponseBody`, `ApiRequestBody`) para los adapters.
+
+```bash
+bun run api:sync            # Copia el contrato del backend y regenera los tipos
+bun run api:types           # Regenera schema.d.ts desde la copia commiteada
+bun run api:check           # Falla si schema.d.ts no coincide con la copia
+bun run api:check:contract  # Falla si la copia difiere del contrato del backend
+```
+
+`api:sync` y `api:check:contract` leen `../improved-parakeet/docs/api/openapi.json`
+(un checkout del backend junto a este); `OPENAPI_CONTRACT_PATH` apunta a otro
+archivo. Para refrescar tras un cambio del backend: actualiza el checkout del
+backend, corre `bun run api:sync`, corrige los errores de tipos que aparezcan y
+commitea ambos archivos.
+
+En CI, el job `quality` corre `api:check`, y el job `contract` hace checkout de
+`NevadaTech/improved-parakeet` (rama `main`, o la variable `BACKEND_REF`, con el
+secret `BACKEND_REPO_TOKEN`, como `e2e`) y corre `api:check:contract`, asi que
+un cambio de contrato en el backend falla el build del frontend hasta que se
+sincroniza la copia.
+
+El modulo de bodegas (`src/modules/inventory/application/dto/warehouse.dto.ts`)
+es el piloto: sus DTOs de la API se derivan de los tipos generados, y cada
+diferencia entre el cliente y el contrato esta documentada en ese archivo. La
+mayoria de los demas endpoints aun no declaran sus esquemas de respuesta en el
+contrato, asi que sus modulos mantienen DTOs escritos a mano.
 
 ---
 

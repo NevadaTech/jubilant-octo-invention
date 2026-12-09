@@ -4,3 +4,8 @@
 .atl/
 openspec/
 .impeccable/
+
+# NEV-154: generated from the backend OpenAPI contract; byte-compared by
+# `bun run api:check` and `bun run api:check:contract`.
+src/shared/infrastructure/api/openapi.json
+src/shared/infrastructure/api/schema.d.ts

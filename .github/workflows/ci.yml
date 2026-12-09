@@ -16,6 +16,43 @@ jobs:
       - run: bun run type-check
       - run: bun run lint
       - run: bun run format:check
+      # NEV-154: schema.d.ts must be what `bun run api:types` generates from
+      # the committed openapi.json snapshot.
+      - run: bun run api:check
+
+  # NEV-154: the committed openapi.json snapshot must match the contract the
+  # backend (improved-parakeet) publishes at docs/api/openapi.json. When it
+  # fails, run `bun run api:sync` against an up-to-date backend checkout, fix
+  # the type errors it surfaces, and commit (see README.md, "API contract
+  # types"). Uses the same BACKEND_REPO_TOKEN secret as the e2e job.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require the backend checkout token
+        env:
+          BACKEND_REPO_TOKEN: ${{ secrets.BACKEND_REPO_TOKEN }}
+        run: |
+          if [ -z "$BACKEND_REPO_TOKEN" ]; then
+            echo "::error::BACKEND_REPO_TOKEN is not set; the contract job cannot check out NevadaTech/improved-parakeet."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: NevadaTech/improved-parakeet
+          ref: ${{ vars.BACKEND_REF || 'main' }}
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: backend
+          sparse-checkout: docs/api
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Compare the openapi.json snapshot with the backend contract
+        env:
+          OPENAPI_CONTRACT_PATH: backend/docs/api/openapi.json
+        run: bun run api:check:contract
 
   test:
     runs-on: ubuntu-latest
