@@ -10,6 +10,9 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.spec.ts", "tests/**/*.spec.tsx"],
     exclude: ["tests/e2e/**", "node_modules/**"],
+    // next-intl's ESM imports `next/server` without an extension; Node only
+    // resolves it when Vite processes next-intl instead of Node loading it.
+    server: { deps: { inline: ["next-intl"] } },
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

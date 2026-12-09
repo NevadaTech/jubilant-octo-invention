@@ -6,26 +6,11 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-const isDev = process.env.NODE_ENV === "development";
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
-// Dev-only allowance so impeccable live mode can load.
-const __impeccableLiveDev =
-  process.env.NODE_ENV === "development" ? " http://localhost:8400" : "";
-
-const cspHeader = `
-  default-src 'self';
-  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${__impeccableLiveDev};
-  style-src 'self' 'unsafe-inline';
-  img-src 'self' data: blob: https://ik.imagekit.io;
-  font-src 'self' data:;
-  connect-src 'self' ${apiUrl} *.sentry.io${__impeccableLiveDev};
-  object-src 'none';
-  base-uri 'self';
-  form-action 'self';
-  frame-ancestors 'none';
-  upgrade-insecure-requests;
-`.replace(/\n/g, "");
+// The page Content-Security-Policy is not static: src/proxy.ts builds it per
+// request with a nonce (NEV-161). API routes are outside the proxy matcher,
+// so they get a locked-down static policy below; it only governs a response
+// rendered as a document, never a JSON fetch from the app.
+const apiCspHeader = "default-src 'none'; frame-ancestors 'none'";
 
 const nextConfig: NextConfig = {
   // The parent folder has another lockfile, so Turbopack otherwise
@@ -54,9 +39,11 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains",
           },
-          { key: "X-XSS-Protection", value: "1; mode=block" },
-          { key: "Content-Security-Policy", value: cspHeader },
         ],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [{ key: "Content-Security-Policy", value: apiCspHeader }],
       },
     ];
   },
