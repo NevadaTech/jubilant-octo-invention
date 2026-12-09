@@ -63,8 +63,8 @@ function ComboDetailSkeleton() {
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
-        {/* eslint-disable @eslint-react/no-array-index-key */}
         {[...Array(4)].map((_, i) => (
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
           <div key={i} className="flex items-start gap-3">
             <div className="h-10 w-10 animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-700" />
             <div className="space-y-2">
@@ -73,7 +73,6 @@ function ComboDetailSkeleton() {
             </div>
           </div>
         ))}
-        {/* eslint-enable @eslint-react/no-array-index-key */}
       </div>
     </div>
   );
@@ -252,7 +251,7 @@ export function ComboDetail({ comboId }: ComboDetailProps) {
           <div className="space-y-3">
             {[...Array(2)].map((_, i) => (
               <div
-                // eslint-disable-next-line @eslint-react/no-array-index-key
+                // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
                 key={i}
                 className="h-12 animate-pulse rounded bg-muted"
               />

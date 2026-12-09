@@ -122,9 +122,9 @@ function StockRow({
 function StockTableSkeleton() {
   return (
     <div className="space-y-4">
-      {/* eslint-disable @eslint-react/no-array-index-key */}
       {[...Array(5)].map((_, i) => (
         <div
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
           key={i}
           className="flex items-center gap-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-700"
         >
@@ -136,7 +136,6 @@ function StockTableSkeleton() {
           <div className="h-4 w-16 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
         </div>
       ))}
-      {/* eslint-enable @eslint-react/no-array-index-key */}
     </div>
   );
 }

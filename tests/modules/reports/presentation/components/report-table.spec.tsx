@@ -543,6 +543,62 @@ describe("ReportTable", () => {
     expect(cells[0].textContent).toBe("Bravo");
   });
 
+  it("Given: sortable column When: sorting and resetting Then: each row keeps its DOM node", () => {
+    const columns: ReportColumn[] = [
+      { key: "name", header: "Name", type: "string", sortable: true },
+    ];
+    const rows = [{ name: "Bravo" }, { name: "Alpha" }, { name: "Charlie" }];
+
+    const { container } = render(<ReportTable columns={columns} rows={rows} />);
+    const rowNamed = (name: string) =>
+      Array.from(container.querySelectorAll("tbody tr")).find(
+        (tr) => tr.textContent === name,
+      );
+    const bravo = rowNamed("Bravo");
+    const alpha = rowNamed("Alpha");
+    const charlie = rowNamed("Charlie");
+    const nameHeader = screen.getByText("columnHeaders.Name").closest("th")!;
+
+    fireEvent.click(nameHeader); // asc
+    const asc = container.querySelectorAll("tbody tr");
+    expect(asc[0]).toBe(alpha);
+    expect(asc[1]).toBe(bravo);
+    expect(asc[2]).toBe(charlie);
+
+    fireEvent.click(nameHeader); // desc
+    expect(container.querySelectorAll("tbody tr")[0]).toBe(charlie);
+    expect(container.querySelectorAll("tbody tr")[2]).toBe(alpha);
+
+    fireEvent.click(nameHeader); // reset
+    const reset = container.querySelectorAll("tbody tr");
+    expect(reset[0]).toBe(bravo);
+    expect(reset[1]).toBe(alpha);
+    expect(reset[2]).toBe(charlie);
+  });
+
+  it("Given: mobile cards When: sorting Then: each card keeps its DOM node and follows the order", () => {
+    const columns: ReportColumn[] = [
+      { key: "name", header: "Name", type: "string", sortable: true },
+    ];
+    const rows = [{ name: "Bravo" }, { name: "Alpha" }];
+
+    const { container } = render(
+      <ReportTable columns={columns} rows={rows} mobileCards />,
+    );
+    const cards = () =>
+      Array.from(container.querySelectorAll("div.md\\:hidden > div"));
+    const [bravo, alpha] = cards();
+    expect(bravo.textContent).toBe("Bravo");
+    expect(alpha.textContent).toBe("Alpha");
+
+    fireEvent.click(screen.getByText("columnHeaders.Name").closest("th")!);
+
+    const sorted = cards();
+    expect(sorted.map((card) => card.textContent)).toEqual(["Alpha", "Bravo"]);
+    expect(sorted[0]).toBe(alpha);
+    expect(sorted[1]).toBe(bravo);
+  });
+
   // --- Sort with null/undefined values ---
 
   it("Given: column with null values When: sorting asc Then: nulls should appear at the end", () => {

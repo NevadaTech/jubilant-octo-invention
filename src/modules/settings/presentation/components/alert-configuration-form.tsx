@@ -105,7 +105,7 @@ export function AlertConfigurationForm() {
         </CardHeader>
         <CardContent className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            // eslint-disable-next-line @eslint-react/no-array-index-key
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
             <Skeleton key={i} className="h-10 w-full" />
           ))}
         </CardContent>

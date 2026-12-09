@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
+import type { ComboItemFormData } from "@/modules/inventory/presentation/schemas/combo.schema";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -264,6 +266,94 @@ describe("ComboItemSelector", () => {
       const productSelect = screen.getByTestId("product-search-select");
       expect(productSelect.getAttribute("data-disabled")).toBe("true");
       expect(screen.getByText("form.addItem").closest("button")).toBeDisabled();
+    });
+  });
+
+  describe("row identity", () => {
+    function StatefulSelector({ initial }: { initial: ComboItemFormData[] }) {
+      const [items, setItems] = useState(initial);
+      return <ComboItemSelector items={items} onChange={setItems} />;
+    }
+
+    const rowOf = (element: HTMLElement) =>
+      element.closest("div.rounded-lg") as HTMLElement;
+
+    it("Given: three rows When: removing the first Then: the remaining rows keep their DOM nodes and values", () => {
+      render(
+        <StatefulSelector
+          initial={[
+            { productId: "p-1", quantity: 1 },
+            { productId: "p-2", quantity: 2 },
+            { productId: "p-3", quantity: 3 },
+          ]}
+        />,
+      );
+      const before = screen.getAllByTestId("product-search-select").map(rowOf);
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "form.removeItem" })[0],
+      );
+
+      const selects = screen.getAllByTestId("product-search-select");
+      expect(selects.map((s) => s.getAttribute("data-value"))).toEqual([
+        "p-2",
+        "p-3",
+      ]);
+      expect(selects.map(rowOf)[0]).toBe(before[1]);
+      expect(selects.map(rowOf)[1]).toBe(before[2]);
+    });
+
+    it("Given: two rows When: removing the middle of three after adding one Then: the other rows keep their DOM nodes", () => {
+      render(
+        <StatefulSelector
+          initial={[
+            { productId: "p-1", quantity: 1 },
+            { productId: "p-2", quantity: 2 },
+          ]}
+        />,
+      );
+
+      fireEvent.click(screen.getByText("form.addItem"));
+      const before = screen.getAllByTestId("product-search-select").map(rowOf);
+      expect(before).toHaveLength(3);
+
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "form.removeItem" })[1],
+      );
+
+      const selects = screen.getAllByTestId("product-search-select");
+      expect(selects.map((s) => s.getAttribute("data-value"))).toEqual([
+        "p-1",
+        "",
+      ]);
+      expect(selects.map(rowOf)[0]).toBe(before[0]);
+      expect(selects.map(rowOf)[1]).toBe(before[2]);
+    });
+
+    it("Given: the parent grows the list When: re-rendering Then: existing rows keep their DOM nodes", () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <ComboItemSelector
+          items={[{ productId: "p-1", quantity: 1 }]}
+          onChange={onChange}
+        />,
+      );
+      const first = rowOf(screen.getByTestId("product-search-select"));
+
+      rerender(
+        <ComboItemSelector
+          items={[
+            { productId: "p-1", quantity: 1 },
+            { productId: "p-2", quantity: 2 },
+          ]}
+          onChange={onChange}
+        />,
+      );
+
+      const selects = screen.getAllByTestId("product-search-select");
+      expect(selects).toHaveLength(2);
+      expect(rowOf(selects[0])).toBe(first);
+      expect(selects[1].getAttribute("data-value")).toBe("p-2");
     });
   });
 });

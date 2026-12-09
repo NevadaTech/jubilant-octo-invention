@@ -377,9 +377,9 @@ export function WarehouseDetail({ warehouseId }: WarehouseDetailProps) {
         <CardContent>
           {isLoadingStock ? (
             <div className="space-y-4">
-              {/* eslint-disable @eslint-react/no-array-index-key */}
               {[...Array(3)].map((_, i) => (
                 <div
+                  // eslint-disable-next-line @eslint-react/no-array-index-key -- fixed-length loading placeholders with no identity; never reordered
                   key={i}
                   className="flex items-center gap-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-700"
                 >
@@ -390,7 +390,6 @@ export function WarehouseDetail({ warehouseId }: WarehouseDetailProps) {
                   </div>
                 </div>
               ))}
-              {/* eslint-enable @eslint-react/no-array-index-key */}
             </div>
           ) : !stockData?.data.length ? (
             <div className="py-8 text-center">

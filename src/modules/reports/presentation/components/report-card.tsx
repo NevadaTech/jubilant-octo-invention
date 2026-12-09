@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReportTypeValue } from "@/modules/reports/application/dto/report.dto";
@@ -34,8 +35,7 @@ export function ReportCard({
       }
     >
       <Link
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        href={`/${locale}/dashboard/reports/${slug}` as any}
+        href={`/${locale}/dashboard/reports/${slug}` as Route}
         className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
       >
         <span className="min-w-0">

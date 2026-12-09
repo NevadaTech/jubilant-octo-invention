@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/ui/components/button";
@@ -8,6 +9,24 @@ import { Label } from "@/ui/components/label";
 import { ProductSearchSelect } from "@/modules/inventory/presentation/components/shared/product-search-select";
 import { useCompanyStore } from "@/modules/companies/infrastructure/store/company.store";
 import type { ComboItemFormData } from "@/modules/inventory/presentation/schemas/combo.schema";
+
+let lastRowId = 0;
+
+/** Combo items have no id of their own, so each row gets one for its key. */
+function createRowId(): string {
+  lastRowId += 1;
+  return `combo-item-row-${lastRowId}`;
+}
+
+/** Keeps one row id per item when the parent changes the list length. */
+function fitRowIds(rowIds: string[], length: number): string[] {
+  if (rowIds.length === length) return rowIds;
+  if (rowIds.length > length) return rowIds.slice(0, length);
+  return [
+    ...rowIds,
+    ...Array.from({ length: length - rowIds.length }, createRowId),
+  ];
+}
 
 interface ComboItemSelectorProps {
   items: ComboItemFormData[];
@@ -24,6 +43,13 @@ export function ComboItemSelector({
 }: ComboItemSelectorProps) {
   const t = useTranslations("inventory.combos");
   const selectedCompanyId = useCompanyStore((s) => s.selectedCompanyId);
+  const [rowIds, setRowIds] = useState<string[]>(() =>
+    fitRowIds([], items.length),
+  );
+  const currentRowIds = fitRowIds(rowIds, items.length);
+  if (currentRowIds !== rowIds) {
+    setRowIds(currentRowIds);
+  }
 
   const handleProductChange = (index: number, productId: string) => {
     const updated = [...items];
@@ -38,11 +64,13 @@ export function ComboItemSelector({
   };
 
   const handleAddRow = () => {
+    setRowIds([...currentRowIds, createRowId()]);
     onChange([...items, { productId: "", quantity: 1 }]);
   };
 
   const handleRemoveRow = (index: number) => {
     if (items.length <= 1) return;
+    setRowIds(currentRowIds.filter((_, i) => i !== index));
     const updated = items.filter((_, i) => i !== index);
     onChange(updated);
   };
@@ -54,8 +82,7 @@ export function ComboItemSelector({
       <div className="space-y-2">
         {items.map((item, index) => (
           <div
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            key={index}
+            key={currentRowIds[index]}
             className="flex items-end gap-3 rounded-lg border border-border p-3"
           >
             <div className="flex-1">
