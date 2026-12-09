@@ -2,6 +2,10 @@ import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { SESSION_MARKER_COOKIE } from "./app/api/auth/session-marker";
+import {
+  buildContentSecurityPolicy,
+  generateNonce,
+} from "./shared/infrastructure/security/csp";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -35,7 +39,69 @@ function hasSessionCookie(request: NextRequest): boolean {
   return request.cookies.get(SESSION_MARKER_COOKIE)?.value === "1";
 }
 
+const NONCE_HEADER = "x-nonce";
+const CSP_HEADER = "content-security-policy";
+const OVERRIDE_HEADERS = "x-middleware-override-headers";
+const REQUEST_HEADER_PREFIX = "x-middleware-request-";
+
+/**
+ * Applies the per-request CSP (NEV-161) to whatever the route guard returned.
+ *
+ * Every response, redirects included, carries the policy. A let-through
+ * response (next or rewrite) also forwards `x-nonce` and the CSP to the page
+ * render, where Next.js reads the nonce for its own scripts. This uses the
+ * same override protocol as `NextResponse.next({ request: { headers } })`:
+ * when next-intl already forwards a copy of the request headers, only the two
+ * nonce headers are added; otherwise every request header is listed, because
+ * Next drops any request header missing from the override list.
+ */
+function withContentSecurityPolicy(
+  response: NextResponse,
+  requestHeaders: Headers,
+  csp: string,
+): NextResponse {
+  response.headers.set(CSP_HEADER, csp);
+
+  const isLetThrough =
+    response.headers.has("x-middleware-next") ||
+    response.headers.has("x-middleware-rewrite");
+  if (!isLetThrough) return response;
+
+  const existing = response.headers.get(OVERRIDE_HEADERS);
+  const keys = new Set(
+    (existing ?? "")
+      .split(",")
+      .map((key) => key.trim())
+      .filter(Boolean),
+  );
+  const toForward = existing
+    ? [NONCE_HEADER, CSP_HEADER]
+    : Array.from(requestHeaders.keys());
+  for (const key of toForward) {
+    response.headers.set(
+      REQUEST_HEADER_PREFIX + key,
+      requestHeaders.get(key) ?? "",
+    );
+    keys.add(key);
+  }
+  response.headers.set(OVERRIDE_HEADERS, Array.from(keys).join(","));
+  return response;
+}
+
 export function proxy(request: NextRequest) {
+  const nonce = generateNonce();
+  const csp = buildContentSecurityPolicy(nonce, {
+    isDev: process.env.NODE_ENV === "development",
+    apiUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080",
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(NONCE_HEADER, nonce);
+  requestHeaders.set(CSP_HEADER, csp);
+
+  return withContentSecurityPolicy(guard(request), requestHeaders, csp);
+}
+
+function guard(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
 
   // Handle i18n routing first

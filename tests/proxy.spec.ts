@@ -1,11 +1,22 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
+const i18n = vi.hoisted(() => ({ bare: false }));
+
 // The i18n middleware is replaced by a pass-through tagged response so the
-// tests can tell "let through" (i18n response) from a guard redirect.
+// tests can tell "let through" (i18n response) from a guard redirect. Like the
+// real next-intl middleware it forwards a copy of the incoming request headers
+// plus its locale header; `bare` mimics its NextResponse.next() early return.
 vi.mock("next-intl/middleware", () => ({
-  default: () => () => {
-    const response = NextResponse.next();
+  default: () => (req: Request) => {
+    let response: NextResponse;
+    if (i18n.bare) {
+      response = NextResponse.next();
+    } else {
+      const headers = new Headers(req.headers);
+      headers.set("x-next-intl-locale", "es");
+      response = NextResponse.next({ request: { headers } });
+    }
     response.headers.set("x-test-i18n", "1");
     return response;
   },
@@ -95,6 +106,123 @@ describe("route guard lets a refreshable session through (NEV-165)", () => {
     );
 
     expect(outcome(response)).toEqual(LET_THROUGH);
+  });
+});
+
+/** Request headers the response tells Next to forward to the render. */
+function forwarded(response: Response): Record<string, string> | null {
+  const keys = response.headers.get("x-middleware-override-headers");
+  if (keys === null) return null;
+  const result: Record<string, string> = {};
+  for (const key of keys.split(",").filter(Boolean)) {
+    result[key] = response.headers.get(`x-middleware-request-${key}`) ?? "";
+  }
+  return result;
+}
+
+function scriptSrc(csp: string): string {
+  return (
+    csp
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith("script-src ")) ?? ""
+  );
+}
+
+function nonceOf(csp: string | null): string | undefined {
+  return csp?.match(/'nonce-([^']+)'/)?.[1];
+}
+
+describe("proxy sets a per-request CSP nonce (NEV-161)", () => {
+  it("Given: client-supplied x-nonce and CSP request headers When: proxied Then: the render receives only the server nonce", () => {
+    const req = new NextRequest("https://app.example.com/es/login", {
+      headers: {
+        "x-nonce": "EVIL",
+        "content-security-policy": "script-src 'nonce-EVIL'",
+      },
+    });
+
+    const response = proxy(req);
+    const csp = response.headers.get("content-security-policy") ?? "";
+    const headers = forwarded(response);
+
+    expect(csp).not.toContain("EVIL");
+    expect(headers?.["x-nonce"]).toBe(nonceOf(csp));
+    expect(headers?.["content-security-policy"]).toBe(csp);
+  });
+
+  it.each([
+    [
+      "pass-through on a protected route",
+      "/es/dashboard",
+      { nevada_access_token: "jwt" },
+      200,
+    ],
+    ["pass-through on a public route", "/es/login", {}, 200],
+    ["redirect to login", "/es/dashboard", {}, 307],
+    [
+      "redirect from login to dashboard",
+      "/en/login",
+      { nevada_session: "1" },
+      307,
+    ],
+    [
+      "redirect to change-password",
+      "/es/dashboard",
+      { nevada_access_token: "jwt", nevada_must_change_pwd: "1" },
+      307,
+    ],
+  ] as const)(
+    "Given: %s When: navigating Then: the response carries a nonce CSP with strict-dynamic and no 'unsafe-inline' script",
+    (_label, path, cookies, status) => {
+      const response = proxy(request(path, { ...cookies }));
+      const csp = response.headers.get("content-security-policy");
+
+      expect(response.status).toBe(status);
+      expect(nonceOf(csp)).toBeTruthy();
+      expect(scriptSrc(csp ?? "")).toContain("'strict-dynamic'");
+      expect(scriptSrc(csp ?? "")).not.toContain("'unsafe-inline'");
+    },
+  );
+
+  it("Given: a let-through request When: proxied Then: the render receives x-nonce and the CSP matching the response CSP, keeping the i18n and original headers", () => {
+    const response = proxy(
+      request("/es/dashboard", { nevada_access_token: "jwt" }),
+    );
+    const csp = response.headers.get("content-security-policy");
+    const headers = forwarded(response);
+
+    expect(headers).not.toBeNull();
+    expect(headers?.["x-nonce"]).toBe(nonceOf(csp));
+    expect(headers?.["content-security-policy"]).toBe(csp);
+    expect(headers?.["x-next-intl-locale"]).toBe("es");
+    expect(headers?.cookie).toBe("nevada_access_token=jwt");
+  });
+
+  it("Given: the i18n middleware returns a bare next() When: proxied Then: the nonce headers are still forwarded with the original request headers", () => {
+    i18n.bare = true;
+    try {
+      const response = proxy(
+        request("/es/dashboard", { nevada_access_token: "jwt" }),
+      );
+      const csp = response.headers.get("content-security-policy");
+      const headers = forwarded(response);
+
+      expect(headers?.["x-nonce"]).toBe(nonceOf(csp));
+      expect(headers?.["content-security-policy"]).toBe(csp);
+      expect(headers?.cookie).toBe("nevada_access_token=jwt");
+    } finally {
+      i18n.bare = false;
+    }
+  });
+
+  it("Given: two requests When: proxied Then: each gets a different nonce", () => {
+    const first = proxy(request("/es/login"));
+    const second = proxy(request("/es/login"));
+
+    expect(nonceOf(first.headers.get("content-security-policy"))).not.toBe(
+      nonceOf(second.headers.get("content-security-policy")),
+    );
   });
 });
 

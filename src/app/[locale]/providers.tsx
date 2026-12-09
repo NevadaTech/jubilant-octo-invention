@@ -15,6 +15,8 @@ import { endExpiredSession } from "@/modules/authentication/presentation/session
 
 interface ProvidersProps {
   children: ReactNode;
+  /** Per-request CSP nonce for next-themes' inline script (NEV-161). */
+  nonce?: string;
 }
 
 function AuthHydration({ children }: { children: ReactNode }) {
@@ -77,7 +79,7 @@ function AuthHydration({ children }: { children: ReactNode }) {
   );
 }
 
-export function Providers({ children }: ProvidersProps) {
+export function Providers({ children, nonce }: ProvidersProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -91,7 +93,12 @@ export function Providers({ children }: ProvidersProps) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      nonce={nonce}
+    >
       <QueryClientProvider client={queryClient}>
         <ContainerProvider>
           <AuthHydration>{children}</AuthHydration>
