@@ -95,7 +95,9 @@ export function TransferReceiveModal({
                   className="h-10"
                   aria-label={t("fields.receivedQuantity")}
                   value={quantities[line.id] ?? line.quantity}
-                  onChange={(e) => handleQuantityChange(line.id, e.target.value)}
+                  onChange={(e) =>
+                    handleQuantityChange(line.id, e.target.value)
+                  }
                 />
               </FormField>
             </div>

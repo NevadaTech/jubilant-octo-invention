@@ -155,7 +155,8 @@ export function FailedSyncsTab({ connectionId }: FailedSyncsTabProps) {
         pending={retrySyncLog.isPending || retryAll.isPending}
         onConfirm={() => {
           if (pendingRetry?.kind === "all") retryAll.mutate();
-          if (pendingRetry?.kind === "one") retrySyncLog.mutate(pendingRetry.id);
+          if (pendingRetry?.kind === "one")
+            retrySyncLog.mutate(pendingRetry.id);
           setPendingRetry(null);
         }}
       />

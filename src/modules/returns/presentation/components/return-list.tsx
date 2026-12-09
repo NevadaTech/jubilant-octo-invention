@@ -3,7 +3,13 @@
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTimeMedium } from "@/lib/date";
-import { CheckCircle, Eye, Loader2, MoreHorizontal, XCircle } from "lucide-react";
+import {
+  CheckCircle,
+  Eye,
+  Loader2,
+  MoreHorizontal,
+  XCircle,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { PageHeader } from "@/ui/layout/page-header";
 import { Button } from "@/ui/components/button";
@@ -111,107 +117,156 @@ export function ReturnList() {
           {t("error.loading")}
         </p>
       ) : (
-      <>
-      <PageHeader
-        title={t("list.title")}
-        description={t("description")}
-        action={
-          <PermissionGate permission={PERMISSIONS.RETURNS_CREATE}>
-            <Button asChild className="rounded-lg">
-              <Link href="/dashboard/returns/new">{t("actions.new")}</Link>
-            </Button>
-          </PermissionGate>
-        }
-      />
-      <ReturnFiltersComponent filters={filters} onFiltersChange={setFilters} />
-
-      {isLoading ? (
-        <div className="flex flex-col gap-3">
-          {["a", "b", "c", "d", "e"].map((id) => (
-            <Skeleton key={id} className="h-16 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : !data?.data.length ? (
-        <div className="rounded-xl border border-border bg-card px-4 py-10 text-center">
-          <h2 className="text-lg font-semibold">{t("empty.title")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("empty.description")}
-          </p>
-        </div>
-      ) : (
         <>
-          <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-muted text-xs font-semibold text-muted-foreground">
-                  <SortableHeader
-                    label={t("fields.returnNumber")}
-                    field="returnNumber"
-                    currentSortBy={filters.sortBy}
-                    currentSortOrder={filters.sortOrder}
-                    onSort={sort}
-                    className="px-3"
-                  />
-                  <SortableHeader
-                    label={t("fields.warehouse")}
-                    field="warehouseName"
-                    currentSortBy={filters.sortBy}
-                    currentSortOrder={filters.sortOrder}
-                    onSort={sort}
-                    className="px-3"
-                  />
-                  <SortableHeader
-                    label={t("fields.status")}
-                    field="status"
-                    currentSortBy={filters.sortBy}
-                    currentSortOrder={filters.sortOrder}
-                    onSort={sort}
-                    className="px-3"
-                  />
-                  <SortableHeader
-                    label={t("fields.total")}
-                    field="total"
-                    currentSortBy={filters.sortBy}
-                    currentSortOrder={filters.sortOrder}
-                    onSort={sort}
-                    className="px-3"
-                  />
-                  <th className="px-3 pb-3 text-right">{tCommon("actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
+          <PageHeader
+            title={t("list.title")}
+            description={t("description")}
+            action={
+              <PermissionGate permission={PERMISSIONS.RETURNS_CREATE}>
+                <Button asChild className="rounded-lg">
+                  <Link href="/dashboard/returns/new">{t("actions.new")}</Link>
+                </Button>
+              </PermissionGate>
+            }
+          />
+          <ReturnFiltersComponent
+            filters={filters}
+            onFiltersChange={setFilters}
+          />
+
+          {isLoading ? (
+            <div className="flex flex-col gap-3">
+              {["a", "b", "c", "d", "e"].map((id) => (
+                <Skeleton key={id} className="h-16 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : !data?.data.length ? (
+            <div className="rounded-xl border border-border bg-card px-4 py-10 text-center">
+              <h2 className="text-lg font-semibold">{t("empty.title")}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("empty.description")}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-muted text-xs font-semibold text-muted-foreground">
+                      <SortableHeader
+                        label={t("fields.returnNumber")}
+                        field="returnNumber"
+                        currentSortBy={filters.sortBy}
+                        currentSortOrder={filters.sortOrder}
+                        onSort={sort}
+                        className="px-3"
+                      />
+                      <SortableHeader
+                        label={t("fields.warehouse")}
+                        field="warehouseName"
+                        currentSortBy={filters.sortBy}
+                        currentSortOrder={filters.sortOrder}
+                        onSort={sort}
+                        className="px-3"
+                      />
+                      <SortableHeader
+                        label={t("fields.status")}
+                        field="status"
+                        currentSortBy={filters.sortBy}
+                        currentSortOrder={filters.sortOrder}
+                        onSort={sort}
+                        className="px-3"
+                      />
+                      <SortableHeader
+                        label={t("fields.total")}
+                        field="total"
+                        currentSortBy={filters.sortBy}
+                        currentSortOrder={filters.sortOrder}
+                        onSort={sort}
+                        className="px-3"
+                      />
+                      <th className="px-3 pb-3 text-right">
+                        {tCommon("actions")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.data.map((item) => (
+                      <tr key={item.id} className="border-t border-border">
+                        <td className="px-3 py-3">
+                          <Link
+                            href={`/dashboard/returns/${item.id}`}
+                            className="font-mono text-sm font-semibold hover:underline"
+                          >
+                            {item.returnNumber}
+                          </Link>
+                          <div className="mt-1">
+                            <ReturnTypeBadge type={item.type} />
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p>{item.warehouseName}</p>
+                          {item.saleNumber ? (
+                            <p className="font-mono text-xs text-muted-foreground">
+                              {item.saleNumber}
+                            </p>
+                          ) : null}
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateTimeMedium(item.createdAt, locale)}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <ReturnStatusBadge status={item.status} />
+                        </td>
+                        <td className="px-3 py-3">
+                          <div>
+                            {formatCurrency(item.totalAmount, item.currency)}
+                          </div>
+                          <div>{item.totalItems}</div>
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <RowMenu
+                            item={item}
+                            canConfirm={
+                              item.canConfirm &&
+                              hasPermission(PERMISSIONS.RETURNS_CONFIRM)
+                            }
+                            canCancel={
+                              item.canCancel &&
+                              hasPermission(PERMISSIONS.RETURNS_CANCEL)
+                            }
+                            onConfirm={() => setConfirmDialog(item)}
+                            onCancel={() => setCancelDialog(item)}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="flex flex-col gap-3 lg:hidden">
                 {data.data.map((item) => (
-                  <tr key={item.id} className="border-t border-border">
-                    <td className="px-3 py-3">
+                  <li
+                    key={item.id}
+                    className="flex flex-col gap-1 rounded-xl border border-border bg-card p-3.5"
+                  >
+                    <span className="flex items-start justify-between gap-2">
                       <Link
                         href={`/dashboard/returns/${item.id}`}
-                        className="font-mono text-sm font-semibold hover:underline"
+                        className="min-w-0"
                       >
-                        {item.returnNumber}
+                        <span className="block text-[15px] font-semibold">
+                          <span className="font-mono">{item.returnNumber}</span>
+                          {" · "}
+                          {item.type === "RETURN_CUSTOMER"
+                            ? t("types.customer")
+                            : t("types.supplier")}
+                        </span>
+                        <span className="block text-[13px] text-muted-foreground">
+                          {reference(item)}
+                        </span>
                       </Link>
-                      <div className="mt-1">
-                        <ReturnTypeBadge type={item.type} />
-                      </div>
-                    </td>
-                    <td className="px-3 py-3">
-                      <p>{item.warehouseName}</p>
-                      {item.saleNumber ? (
-                        <p className="font-mono text-xs text-muted-foreground">
-                          {item.saleNumber}
-                        </p>
-                      ) : null}
-                      <p className="text-xs text-muted-foreground">
-                        {formatDateTimeMedium(item.createdAt, locale)}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3">
-                      <ReturnStatusBadge status={item.status} />
-                    </td>
-                    <td className="px-3 py-3">
-                      <div>{formatCurrency(item.totalAmount, item.currency)}</div>
-                      <div>{item.totalItems}</div>
-                    </td>
-                    <td className="px-3 py-3 text-right">
                       <RowMenu
                         item={item}
                         canConfirm={
@@ -225,73 +280,37 @@ export function ReturnList() {
                         onConfirm={() => setConfirmDialog(item)}
                         onCancel={() => setCancelDialog(item)}
                       />
-                    </td>
-                  </tr>
+                    </span>
+                    <ReturnStatusBadge status={item.status} />
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ul>
 
-          <ul className="flex flex-col gap-3 lg:hidden">
-            {data.data.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-col gap-1 rounded-xl border border-border bg-card p-3.5"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <Link href={`/dashboard/returns/${item.id}`} className="min-w-0">
-                    <span className="block text-[15px] font-semibold">
-                      <span className="font-mono">{item.returnNumber}</span>
-                      {" · "}
-                      {item.type === "RETURN_CUSTOMER"
-                        ? t("types.customer")
-                        : t("types.supplier")}
-                    </span>
-                    <span className="block text-[13px] text-muted-foreground">
-                      {reference(item)}
-                    </span>
-                  </Link>
-                  <RowMenu
-                    item={item}
-                    canConfirm={
-                      item.canConfirm &&
-                      hasPermission(PERMISSIONS.RETURNS_CONFIRM)
-                    }
-                    canCancel={
-                      item.canCancel && hasPermission(PERMISSIONS.RETURNS_CANCEL)
-                    }
-                    onConfirm={() => setConfirmDialog(item)}
-                    onCancel={() => setCancelDialog(item)}
-                  />
-                </span>
-                <ReturnStatusBadge status={item.status} />
-              </li>
-            ))}
-          </ul>
-
-          <TablePagination
-            page={data.pagination.page}
-            totalPages={data.pagination.totalPages}
-            total={data.pagination.total}
-            limit={data.pagination.limit}
-            onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
-            onPageSizeChange={(limit) =>
-              setFilters((prev) => ({ ...prev, limit, page: 1 }))
-            }
-            showingLabel={tCommon("pagination.showing", {
-              from: (data.pagination.page - 1) * data.pagination.limit + 1,
-              to: Math.min(
-                data.pagination.page * data.pagination.limit,
-                data.pagination.total,
-              ),
-              total: data.pagination.total,
-            })}
-            perPageLabel={tCommon("pagination.perPage")}
-            allLabel={tCommon("pagination.all")}
-          />
+              <TablePagination
+                page={data.pagination.page}
+                totalPages={data.pagination.totalPages}
+                total={data.pagination.total}
+                limit={data.pagination.limit}
+                onPageChange={(page) =>
+                  setFilters((prev) => ({ ...prev, page }))
+                }
+                onPageSizeChange={(limit) =>
+                  setFilters((prev) => ({ ...prev, limit, page: 1 }))
+                }
+                showingLabel={tCommon("pagination.showing", {
+                  from: (data.pagination.page - 1) * data.pagination.limit + 1,
+                  to: Math.min(
+                    data.pagination.page * data.pagination.limit,
+                    data.pagination.total,
+                  ),
+                  total: data.pagination.total,
+                })}
+                perPageLabel={tCommon("pagination.perPage")}
+                allLabel={tCommon("pagination.all")}
+              />
+            </>
+          )}
         </>
-      )}
-      </>
       )}
 
       <AlertDialog

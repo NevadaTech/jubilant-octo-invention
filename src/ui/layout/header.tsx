@@ -48,9 +48,7 @@ export function DashboardHeader({ className }: DashboardHeaderProps) {
         <Button
           type="button"
           variant="outline"
-          onClick={() =>
-            setTheme(resolvedTheme === "dark" ? "light" : "dark")
-          }
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
           {t("theme.label")}
         </Button>

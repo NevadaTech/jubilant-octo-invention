@@ -68,17 +68,13 @@ describe("ImportTypeCard", () => {
     render(<ImportTypeCard {...defaultProps} />);
 
     // 2 required columns in the fixture.
-    expect(
-      screen.getByText("imports.catalog.required:2"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("imports.catalog.required:2")).toBeInTheDocument();
   });
 
   it("Given: the schema has enum columns When: rendering Then: should show the enum hint", () => {
     render(<ImportTypeCard {...defaultProps} />);
 
-    expect(
-      screen.getByText("imports.catalog.enumHint:1"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("imports.catalog.enumHint:1")).toBeInTheDocument();
   });
 
   it("Given: the import button When: clicking Then: should call onImport with the type identifier", () => {

@@ -29,7 +29,9 @@ export function AuthTitle({ children }: { children: ReactNode }) {
 
 export function AuthDescription({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[15px] leading-normal text-muted-foreground">{children}</p>
+    <p className="text-[15px] leading-normal text-muted-foreground">
+      {children}
+    </p>
   );
 }
 

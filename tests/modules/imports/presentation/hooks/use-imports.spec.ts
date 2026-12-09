@@ -334,7 +334,10 @@ describe("use-imports hooks", () => {
     });
 
     it("Given: STOCK with company bind When: mutate Then: passes company to execute", async () => {
-      mockExecute.mockResolvedValueOnce({ id: "batch-stock", status: "PENDING" });
+      mockExecute.mockResolvedValueOnce({
+        id: "batch-stock",
+        status: "PENDING",
+      });
       const { Wrapper } = createQueryWrapper();
       const { result } = renderHook(() => useExecuteImport(), {
         wrapper: Wrapper,
@@ -359,7 +362,10 @@ describe("use-imports hooks", () => {
     });
 
     it("Given: SALES import When: mutate Then: invalidates sales queries", async () => {
-      mockExecute.mockResolvedValueOnce({ id: "batch-sales", status: "PENDING" });
+      mockExecute.mockResolvedValueOnce({
+        id: "batch-sales",
+        status: "PENDING",
+      });
       const { Wrapper, queryClient } = createQueryWrapper();
       const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
       const { result } = renderHook(() => useExecuteImport(), {

@@ -440,585 +440,600 @@ export function ReturnFormPage() {
       </div>
 
       <CompanyRequiredGuard>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {createReturn.isError && (
-          <div className="rounded-lg bg-error-100 px-3 py-3 text-sm text-error-800 dark:bg-error-900/30 dark:text-error-300">
-            {t("form.error")}
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {createReturn.isError && (
+            <div className="rounded-lg bg-error-100 px-3 py-3 text-sm text-error-800 dark:bg-error-900/30 dark:text-error-300">
+              {t("form.error")}
+            </div>
+          )}
 
-        {/* Return Details Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.returnInfo")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField error={errors.type?.message}>
-                <Label>{t("fields.type")} *</Label>
-                <Controller
-                  name="type"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={isSubmitting}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={t("fields.type")}>
-                          {field.value === "RETURN_CUSTOMER"
-                            ? t("types.customer")
-                            : field.value === "RETURN_SUPPLIER"
-                              ? t("types.supplier")
-                              : undefined}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="RETURN_CUSTOMER">
-                          {t("types.customer")}
-                        </SelectItem>
-                        <SelectItem value="RETURN_SUPPLIER">
-                          {t("types.supplier")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-
-              <FormField error={errors.warehouseId?.message}>
-                <Label>{t("fields.warehouse")} *</Label>
-                <Controller
-                  name="warehouseId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={isSubmitting}
-                    >
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t("fields.warehousePlaceholder")}
-                        >
-                          {(() => {
-                            const warehouse = warehousesData?.data.find(
-                              (w) => w.id === field.value,
-                            );
-                            return warehouse
-                              ? `${warehouse.name} (${warehouse.code})`
-                              : undefined;
-                          })()}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {warehousesData?.data.map((warehouse) => (
-                          <SelectItem key={warehouse.id} value={warehouse.id}>
-                            {warehouse.name} ({warehouse.code})
+          {/* Return Details Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("form.returnInfo")}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField error={errors.type?.message}>
+                  <Label>{t("fields.type")} *</Label>
+                  <Controller
+                    name="type"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isSubmitting}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={t("fields.type")}>
+                            {field.value === "RETURN_CUSTOMER"
+                              ? t("types.customer")
+                              : field.value === "RETURN_SUPPLIER"
+                                ? t("types.supplier")
+                                : undefined}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="RETURN_CUSTOMER">
+                            {t("types.customer")}
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-            </div>
-
-            {isCustomerReturn && (
-              <FormField error={errors.saleId?.message}>
-                <Label>{t("fields.saleReference")} *</Label>
-                <Controller
-                  name="saleId"
-                  control={control}
-                  render={({ field }) => (
-                    <SalesSearchSelect
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      companyId={selectedCompanyId ?? undefined}
-                      placeholder={t("fields.saleReferencePlaceholder")}
-                      searchPlaceholder={t("fields.saleSearchPlaceholder")}
-                      emptyMessage={t("fields.saleNotFound")}
-                      disabled={isSubmitting}
-                      excludeStatuses={["DRAFT", "CANCELLED"]}
-                    />
-                  )}
-                />
-              </FormField>
-            )}
-
-            {isSupplierReturn && (
-              <FormField error={errors.sourceMovementId?.message}>
-                <Label>{t("fields.movementReference")}</Label>
-                <Controller
-                  name="sourceMovementId"
-                  control={control}
-                  render={({ field }) => (
-                    <SearchableSelect
-                      options={movementOptions}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      placeholder={t("fields.movementReferencePlaceholder")}
-                      searchPlaceholder={t("fields.movementSearchPlaceholder")}
-                      emptyMessage={t("fields.movementNotFound")}
-                      disabled={isSubmitting}
-                    />
-                  )}
-                />
-              </FormField>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField error={errors.reason?.message}>
-                <Label>{t("fields.reason")}</Label>
-                <Input
-                  placeholder={t("fields.reasonPlaceholder")}
-                  disabled={isSubmitting}
-                  {...register("reason")}
-                />
-              </FormField>
-
-              <FormField error={errors.note?.message}>
-                <Label>{t("fields.note")}</Label>
-                <Textarea
-                  placeholder={t("fields.notePlaceholder")}
-                  rows={1}
-                  disabled={isSubmitting}
-                  {...register("note")}
-                />
-              </FormField>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Products Card */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>{t("form.linesSection")}</CardTitle>
-              {!hasSourceLines && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addLine}
-                  disabled={isSubmitting}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("actions.addLine")}
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {hasSaleLines && (
-              <div className="mb-4 rounded-lg bg-primary/10 px-3 py-3 text-sm text-primary">
-                {t("form.saleProductsHint")}
-              </div>
-            )}
-            {hasMovementLines && (
-              <div className="mb-4 rounded-lg bg-primary/10 px-3 py-3 text-sm text-primary">
-                {t("form.movementProductsHint")}
-              </div>
-            )}
-
-            {errors.lines?.message && (
-              <p className="mb-4 text-sm text-destructive">
-                {errors.lines.message}
-              </p>
-            )}
-
-            {fields.length === 0 ? (
-              <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
-                {t("form.noLines")}
-              </div>
-            ) : comboGroups && comboGroups.some((g) => g.comboId) ? (
-              /* Combo-grouped rendering */
-              <div className="space-y-6">
-                {comboGroups.map((group) => (
-                  <div
-                    key={group.comboId ?? "__standalone__"}
-                    className={
-                      group.comboId
-                        ? "rounded-lg border border-primary/20 bg-primary-50/30 p-4 dark:bg-primary-900/10"
-                        : ""
-                    }
-                  >
-                    {group.comboId ? (
-                      <div className="mb-3 flex items-center gap-2">
-                        <Package className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-semibold text-primary">
-                          {t("form.comboGroup", {
-                            name: group.comboName ?? group.comboId,
-                          })}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="mb-3">
-                        <span className="text-sm font-semibold text-muted-foreground">
-                          {t("form.standaloneProducts")}
-                        </span>
-                      </div>
+                          <SelectItem value="RETURN_SUPPLIER">
+                            {t("types.supplier")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
                     )}
-                    <div className="space-y-4">
-                      {group.indices.map((index) => {
-                        const field = fields[index];
-                        return (
-                          <div
-                            key={field.id}
-                            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
+                  />
+                </FormField>
+
+                <FormField error={errors.warehouseId?.message}>
+                  <Label>{t("fields.warehouse")} *</Label>
+                  <Controller
+                    name="warehouseId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isSubmitting}
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t("fields.warehousePlaceholder")}
                           >
-                            <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                              <FormField
-                                error={
-                                  errors.lines?.[index]?.productId?.message
-                                }
-                              >
-                                <Label className="flex items-center gap-2">
-                                  {t("fields.product")} *
-                                  {group.comboId && (
-                                    <Badge
-                                      variant="info"
-                                      className="text-[10px] px-1.5 py-0"
-                                    >
-                                      {t("form.fromCombo")}
-                                    </Badge>
-                                  )}
-                                </Label>
-                                <Controller
-                                  name={`lines.${index}.productId`}
-                                  control={control}
-                                  render={({ field: selectField }) => (
-                                    <Select
-                                      value={selectField.value}
-                                      onValueChange={(val) =>
-                                        handleProductChange(index, val)
-                                      }
-                                      disabled={isSubmitting}
-                                    >
-                                      <SelectTrigger>
-                                        <SelectValue
-                                          placeholder={t(
-                                            "fields.productPlaceholder",
-                                          )}
-                                        >
-                                          {(() => {
-                                            const line = saleLineProducts.find(
-                                              (l) =>
-                                                l.productId ===
-                                                selectField.value,
-                                            );
-                                            return line
-                                              ? `${line.productName} (${line.productSku})`
-                                              : undefined;
-                                          })()}
-                                        </SelectValue>
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {saleLineProducts.map((line) => (
-                                          <SelectItem
-                                            key={line.productId}
-                                            value={line.productId}
-                                          >
-                                            {line.productName} (
-                                            {line.productSku})
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  )}
-                                />
-                              </FormField>
-
-                              <FormField
-                                error={errors.lines?.[index]?.quantity?.message}
-                              >
-                                <Label>
-                                  {t("fields.quantity")} *
-                                  {getMaxQuantity(field.productId) !==
-                                    undefined && (
-                                    <span className="ml-1 text-xs font-normal text-muted-foreground">
-                                      (max: {getMaxQuantity(field.productId)})
-                                    </span>
-                                  )}
-                                </Label>
-                                <Input
-                                  type="number"
-                                  min="1"
-                                  max={getMaxQuantity(field.productId)}
-                                  disabled={isSubmitting}
-                                  {...register(`lines.${index}.quantity`, {
-                                    valueAsNumber: true,
-                                  })}
-                                />
-                              </FormField>
-
-                              <FormField
-                                error={
-                                  errors.lines?.[index]?.originalSalePrice
-                                    ?.message
-                                }
-                              >
-                                <Label>{t("fields.originalPrice")}</Label>
-                                <Controller
-                                  name={`lines.${index}.originalSalePrice`}
-                                  control={control}
-                                  render={({ field }) => (
-                                    <CurrencyInput
-                                      value={field.value}
-                                      onChange={(val) =>
-                                        field.onChange(val || undefined)
-                                      }
-                                      disabled={hasSourceLines || isSubmitting}
-                                    />
-                                  )}
-                                />
-                              </FormField>
-                            </div>
-
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="mt-6 shrink-0"
-                              onClick={() => remove(index)}
-                              disabled={fields.length === 1 || isSubmitting}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                            {(() => {
+                              const warehouse = warehousesData?.data.find(
+                                (w) => w.id === field.value,
+                              );
+                              return warehouse
+                                ? `${warehouse.name} (${warehouse.code})`
+                                : undefined;
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {warehousesData?.data.map((warehouse) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name} ({warehouse.code})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
               </div>
-            ) : (
-              /* Flat rendering (no combos, or movement/manual lines) */
-              <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
+
+              {isCustomerReturn && (
+                <FormField error={errors.saleId?.message}>
+                  <Label>{t("fields.saleReference")} *</Label>
+                  <Controller
+                    name="saleId"
+                    control={control}
+                    render={({ field }) => (
+                      <SalesSearchSelect
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        companyId={selectedCompanyId ?? undefined}
+                        placeholder={t("fields.saleReferencePlaceholder")}
+                        searchPlaceholder={t("fields.saleSearchPlaceholder")}
+                        emptyMessage={t("fields.saleNotFound")}
+                        disabled={isSubmitting}
+                        excludeStatuses={["DRAFT", "CANCELLED"]}
+                      />
+                    )}
+                  />
+                </FormField>
+              )}
+
+              {isSupplierReturn && (
+                <FormField error={errors.sourceMovementId?.message}>
+                  <Label>{t("fields.movementReference")}</Label>
+                  <Controller
+                    name="sourceMovementId"
+                    control={control}
+                    render={({ field }) => (
+                      <SearchableSelect
+                        options={movementOptions}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder={t("fields.movementReferencePlaceholder")}
+                        searchPlaceholder={t(
+                          "fields.movementSearchPlaceholder",
+                        )}
+                        emptyMessage={t("fields.movementNotFound")}
+                        disabled={isSubmitting}
+                      />
+                    )}
+                  />
+                </FormField>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField error={errors.reason?.message}>
+                  <Label>{t("fields.reason")}</Label>
+                  <Input
+                    placeholder={t("fields.reasonPlaceholder")}
+                    disabled={isSubmitting}
+                    {...register("reason")}
+                  />
+                </FormField>
+
+                <FormField error={errors.note?.message}>
+                  <Label>{t("fields.note")}</Label>
+                  <Textarea
+                    placeholder={t("fields.notePlaceholder")}
+                    rows={1}
+                    disabled={isSubmitting}
+                    {...register("note")}
+                  />
+                </FormField>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Products Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>{t("form.linesSection")}</CardTitle>
+                {!hasSourceLines && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addLine}
+                    disabled={isSubmitting}
                   >
-                    <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <FormField
-                        error={errors.lines?.[index]?.productId?.message}
-                      >
-                        <Label>{t("fields.product")} *</Label>
-                        <Controller
-                          name={`lines.${index}.productId`}
-                          control={control}
-                          render={({ field: selectField }) =>
-                            hasSaleLines ? (
-                              <Select
-                                value={selectField.value}
-                                onValueChange={(val) =>
-                                  handleProductChange(index, val)
-                                }
-                                disabled={isSubmitting}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue
-                                    placeholder={t("fields.productPlaceholder")}
-                                  >
-                                    {(() => {
-                                      const line = saleLineProducts.find(
-                                        (l) =>
-                                          l.productId === selectField.value,
-                                      );
-                                      return line
-                                        ? `${line.productName} (${line.productSku})`
-                                        : undefined;
-                                    })()}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {saleLineProducts.map((line) => (
-                                    <SelectItem
-                                      key={line.productId}
-                                      value={line.productId}
-                                    >
-                                      {line.productName} ({line.productSku})
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : hasMovementLines ? (
-                              <Select
-                                value={selectField.value}
-                                onValueChange={(val) =>
-                                  handleMovementProductChange(index, val)
-                                }
-                                disabled={isSubmitting}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue
-                                    placeholder={t("fields.productPlaceholder")}
-                                  >
-                                    {(() => {
-                                      const line = movementLineProducts.find(
-                                        (l) =>
-                                          l.productId === selectField.value,
-                                      );
-                                      return line
-                                        ? `${line.productName} (${line.productSku})`
-                                        : undefined;
-                                    })()}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {movementLineProducts.map((line) => (
-                                    <SelectItem
-                                      key={line.productId}
-                                      value={line.productId}
-                                    >
-                                      {line.productName} ({line.productSku})
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <Select
-                                value={selectField.value}
-                                onValueChange={selectField.onChange}
-                                disabled={isSubmitting}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue
-                                    placeholder={t("fields.productPlaceholder")}
-                                  >
-                                    {(() => {
-                                      const product = productsData?.data.find(
-                                        (p) => p.id === selectField.value,
-                                      );
-                                      return product
-                                        ? `${product.name} (${product.sku})`
-                                        : undefined;
-                                    })()}
-                                  </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {productsData?.data.map((product) => (
-                                    <SelectItem
-                                      key={product.id}
-                                      value={product.id}
-                                    >
-                                      {product.name} ({product.sku})
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            )
-                          }
-                        />
-                      </FormField>
-
-                      <FormField
-                        error={errors.lines?.[index]?.quantity?.message}
-                      >
-                        <Label>
-                          {t("fields.quantity")} *
-                          {hasSourceLines &&
-                            getMaxQuantity(field.productId) !== undefined && (
-                              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                                (max: {getMaxQuantity(field.productId)})
-                              </span>
-                            )}
-                        </Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          max={
-                            hasSourceLines
-                              ? getMaxQuantity(field.productId)
-                              : undefined
-                          }
-                          disabled={isSubmitting}
-                          {...register(`lines.${index}.quantity`, {
-                            valueAsNumber: true,
-                          })}
-                        />
-                      </FormField>
-
-                      {isCustomerReturn ? (
-                        <FormField
-                          error={
-                            errors.lines?.[index]?.originalSalePrice?.message
-                          }
-                        >
-                          <Label>{t("fields.originalPrice")}</Label>
-                          <Controller
-                            name={`lines.${index}.originalSalePrice`}
-                            control={control}
-                            render={({ field }) => (
-                              <CurrencyInput
-                                value={field.value}
-                                onChange={(val) =>
-                                  field.onChange(val || undefined)
-                                }
-                                disabled={hasSourceLines || isSubmitting}
-                              />
-                            )}
-                          />
-                        </FormField>
-                      ) : (
-                        <FormField
-                          error={
-                            errors.lines?.[index]?.originalUnitCost?.message
-                          }
-                        >
-                          <Label>{t("fields.originalCost")}</Label>
-                          <Controller
-                            name={`lines.${index}.originalUnitCost`}
-                            control={control}
-                            render={({ field }) => (
-                              <CurrencyInput
-                                value={field.value}
-                                onChange={(val) =>
-                                  field.onChange(val || undefined)
-                                }
-                                disabled={hasMovementLines || isSubmitting}
-                              />
-                            )}
-                          />
-                        </FormField>
-                      )}
-                    </div>
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="mt-6 shrink-0"
-                      onClick={() => remove(index)}
-                      disabled={fields.length === 1 || isSubmitting}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
+                    <Plus className="mr-2 h-4 w-4" />
+                    {t("actions.addLine")}
+                  </Button>
+                )}
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent>
+              {hasSaleLines && (
+                <div className="mb-4 rounded-lg bg-primary/10 px-3 py-3 text-sm text-primary">
+                  {t("form.saleProductsHint")}
+                </div>
+              )}
+              {hasMovementLines && (
+                <div className="mb-4 rounded-lg bg-primary/10 px-3 py-3 text-sm text-primary">
+                  {t("form.movementProductsHint")}
+                </div>
+              )}
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-3 border-t pt-4">
-          <Button
-            asChild
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-          >
-            <Link href="/dashboard/returns">{tCommon("cancel")}</Link>
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isSubmitting ? tCommon("loading") : tCommon("create")}
-          </Button>
-        </div>
-      </form>
+              {errors.lines?.message && (
+                <p className="mb-4 text-sm text-destructive">
+                  {errors.lines.message}
+                </p>
+              )}
+
+              {fields.length === 0 ? (
+                <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
+                  {t("form.noLines")}
+                </div>
+              ) : comboGroups && comboGroups.some((g) => g.comboId) ? (
+                /* Combo-grouped rendering */
+                <div className="space-y-6">
+                  {comboGroups.map((group) => (
+                    <div
+                      key={group.comboId ?? "__standalone__"}
+                      className={
+                        group.comboId
+                          ? "rounded-lg border border-primary/20 bg-primary-50/30 p-4 dark:bg-primary-900/10"
+                          : ""
+                      }
+                    >
+                      {group.comboId ? (
+                        <div className="mb-3 flex items-center gap-2">
+                          <Package className="h-4 w-4 text-primary" />
+                          <span className="text-sm font-semibold text-primary">
+                            {t("form.comboGroup", {
+                              name: group.comboName ?? group.comboId,
+                            })}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="mb-3">
+                          <span className="text-sm font-semibold text-muted-foreground">
+                            {t("form.standaloneProducts")}
+                          </span>
+                        </div>
+                      )}
+                      <div className="space-y-4">
+                        {group.indices.map((index) => {
+                          const field = fields[index];
+                          return (
+                            <div
+                              key={field.id}
+                              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
+                            >
+                              <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                <FormField
+                                  error={
+                                    errors.lines?.[index]?.productId?.message
+                                  }
+                                >
+                                  <Label className="flex items-center gap-2">
+                                    {t("fields.product")} *
+                                    {group.comboId && (
+                                      <Badge
+                                        variant="info"
+                                        className="text-[10px] px-1.5 py-0"
+                                      >
+                                        {t("form.fromCombo")}
+                                      </Badge>
+                                    )}
+                                  </Label>
+                                  <Controller
+                                    name={`lines.${index}.productId`}
+                                    control={control}
+                                    render={({ field: selectField }) => (
+                                      <Select
+                                        value={selectField.value}
+                                        onValueChange={(val) =>
+                                          handleProductChange(index, val)
+                                        }
+                                        disabled={isSubmitting}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue
+                                            placeholder={t(
+                                              "fields.productPlaceholder",
+                                            )}
+                                          >
+                                            {(() => {
+                                              const line =
+                                                saleLineProducts.find(
+                                                  (l) =>
+                                                    l.productId ===
+                                                    selectField.value,
+                                                );
+                                              return line
+                                                ? `${line.productName} (${line.productSku})`
+                                                : undefined;
+                                            })()}
+                                          </SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {saleLineProducts.map((line) => (
+                                            <SelectItem
+                                              key={line.productId}
+                                              value={line.productId}
+                                            >
+                                              {line.productName} (
+                                              {line.productSku})
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                  />
+                                </FormField>
+
+                                <FormField
+                                  error={
+                                    errors.lines?.[index]?.quantity?.message
+                                  }
+                                >
+                                  <Label>
+                                    {t("fields.quantity")} *
+                                    {getMaxQuantity(field.productId) !==
+                                      undefined && (
+                                      <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                        (max: {getMaxQuantity(field.productId)})
+                                      </span>
+                                    )}
+                                  </Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    max={getMaxQuantity(field.productId)}
+                                    disabled={isSubmitting}
+                                    {...register(`lines.${index}.quantity`, {
+                                      valueAsNumber: true,
+                                    })}
+                                  />
+                                </FormField>
+
+                                <FormField
+                                  error={
+                                    errors.lines?.[index]?.originalSalePrice
+                                      ?.message
+                                  }
+                                >
+                                  <Label>{t("fields.originalPrice")}</Label>
+                                  <Controller
+                                    name={`lines.${index}.originalSalePrice`}
+                                    control={control}
+                                    render={({ field }) => (
+                                      <CurrencyInput
+                                        value={field.value}
+                                        onChange={(val) =>
+                                          field.onChange(val || undefined)
+                                        }
+                                        disabled={
+                                          hasSourceLines || isSubmitting
+                                        }
+                                      />
+                                    )}
+                                  />
+                                </FormField>
+                              </div>
+
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="mt-6 shrink-0"
+                                onClick={() => remove(index)}
+                                disabled={fields.length === 1 || isSubmitting}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                /* Flat rendering (no combos, or movement/manual lines) */
+                <div className="space-y-4">
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-start"
+                    >
+                      <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <FormField
+                          error={errors.lines?.[index]?.productId?.message}
+                        >
+                          <Label>{t("fields.product")} *</Label>
+                          <Controller
+                            name={`lines.${index}.productId`}
+                            control={control}
+                            render={({ field: selectField }) =>
+                              hasSaleLines ? (
+                                <Select
+                                  value={selectField.value}
+                                  onValueChange={(val) =>
+                                    handleProductChange(index, val)
+                                  }
+                                  disabled={isSubmitting}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue
+                                      placeholder={t(
+                                        "fields.productPlaceholder",
+                                      )}
+                                    >
+                                      {(() => {
+                                        const line = saleLineProducts.find(
+                                          (l) =>
+                                            l.productId === selectField.value,
+                                        );
+                                        return line
+                                          ? `${line.productName} (${line.productSku})`
+                                          : undefined;
+                                      })()}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {saleLineProducts.map((line) => (
+                                      <SelectItem
+                                        key={line.productId}
+                                        value={line.productId}
+                                      >
+                                        {line.productName} ({line.productSku})
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : hasMovementLines ? (
+                                <Select
+                                  value={selectField.value}
+                                  onValueChange={(val) =>
+                                    handleMovementProductChange(index, val)
+                                  }
+                                  disabled={isSubmitting}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue
+                                      placeholder={t(
+                                        "fields.productPlaceholder",
+                                      )}
+                                    >
+                                      {(() => {
+                                        const line = movementLineProducts.find(
+                                          (l) =>
+                                            l.productId === selectField.value,
+                                        );
+                                        return line
+                                          ? `${line.productName} (${line.productSku})`
+                                          : undefined;
+                                      })()}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {movementLineProducts.map((line) => (
+                                      <SelectItem
+                                        key={line.productId}
+                                        value={line.productId}
+                                      >
+                                        {line.productName} ({line.productSku})
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Select
+                                  value={selectField.value}
+                                  onValueChange={selectField.onChange}
+                                  disabled={isSubmitting}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue
+                                      placeholder={t(
+                                        "fields.productPlaceholder",
+                                      )}
+                                    >
+                                      {(() => {
+                                        const product = productsData?.data.find(
+                                          (p) => p.id === selectField.value,
+                                        );
+                                        return product
+                                          ? `${product.name} (${product.sku})`
+                                          : undefined;
+                                      })()}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {productsData?.data.map((product) => (
+                                      <SelectItem
+                                        key={product.id}
+                                        value={product.id}
+                                      >
+                                        {product.name} ({product.sku})
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )
+                            }
+                          />
+                        </FormField>
+
+                        <FormField
+                          error={errors.lines?.[index]?.quantity?.message}
+                        >
+                          <Label>
+                            {t("fields.quantity")} *
+                            {hasSourceLines &&
+                              getMaxQuantity(field.productId) !== undefined && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                  (max: {getMaxQuantity(field.productId)})
+                                </span>
+                              )}
+                          </Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max={
+                              hasSourceLines
+                                ? getMaxQuantity(field.productId)
+                                : undefined
+                            }
+                            disabled={isSubmitting}
+                            {...register(`lines.${index}.quantity`, {
+                              valueAsNumber: true,
+                            })}
+                          />
+                        </FormField>
+
+                        {isCustomerReturn ? (
+                          <FormField
+                            error={
+                              errors.lines?.[index]?.originalSalePrice?.message
+                            }
+                          >
+                            <Label>{t("fields.originalPrice")}</Label>
+                            <Controller
+                              name={`lines.${index}.originalSalePrice`}
+                              control={control}
+                              render={({ field }) => (
+                                <CurrencyInput
+                                  value={field.value}
+                                  onChange={(val) =>
+                                    field.onChange(val || undefined)
+                                  }
+                                  disabled={hasSourceLines || isSubmitting}
+                                />
+                              )}
+                            />
+                          </FormField>
+                        ) : (
+                          <FormField
+                            error={
+                              errors.lines?.[index]?.originalUnitCost?.message
+                            }
+                          >
+                            <Label>{t("fields.originalCost")}</Label>
+                            <Controller
+                              name={`lines.${index}.originalUnitCost`}
+                              control={control}
+                              render={({ field }) => (
+                                <CurrencyInput
+                                  value={field.value}
+                                  onChange={(val) =>
+                                    field.onChange(val || undefined)
+                                  }
+                                  disabled={hasMovementLines || isSubmitting}
+                                />
+                              )}
+                            />
+                          </FormField>
+                        )}
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="mt-6 shrink-0"
+                        onClick={() => remove(index)}
+                        disabled={fields.length === 1 || isSubmitting}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-3 border-t pt-4">
+            <Button
+              asChild
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+            >
+              <Link href="/dashboard/returns">{tCommon("cancel")}</Link>
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {isSubmitting ? tCommon("loading") : tCommon("create")}
+            </Button>
+          </div>
+        </form>
       </CompanyRequiredGuard>
     </div>
   );

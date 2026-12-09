@@ -211,13 +211,19 @@ export function AuditLogList() {
                 <thead>
                   <tr className="h-[42px] bg-background text-left text-[13px] font-semibold text-muted-foreground">
                     <th className="px-3 font-semibold" scope="col">
-                      <button type="button" onClick={() => handleSort("createdAt")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("createdAt")}
+                      >
                         {t("columns.timestamp")}
                         {sortMark("createdAt")}
                       </button>
                     </th>
                     <th className="px-3 font-semibold" scope="col">
-                      <button type="button" onClick={() => handleSort("action")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("action")}
+                      >
                         {t("columns.action")}
                         {sortMark("action")}
                       </button>
@@ -258,7 +264,9 @@ export function AuditLogList() {
                       <td className="px-3 text-foreground">
                         <div>{actionLabel(log.action)}</div>
                         {log.httpMethod ? <div>{log.httpMethod}</div> : null}
-                        {log.duration != null ? <div>{log.duration}ms</div> : null}
+                        {log.duration != null ? (
+                          <div>{log.duration}ms</div>
+                        ) : null}
                       </td>
                       <td className="px-3 font-semibold text-foreground">
                         <span>{log.entityType}</span>
@@ -310,9 +318,7 @@ export function AuditLogList() {
               totalPages={data.pagination.totalPages}
               total={data.pagination.total}
               limit={data.pagination.limit}
-              onPageChange={(page) =>
-                setFilters((prev) => ({ ...prev, page }))
-              }
+              onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
               onPageSizeChange={handlePageSizeChange}
               showingLabel={tCommon("pagination.showing", {
                 from: (data.pagination.page - 1) * data.pagination.limit + 1,

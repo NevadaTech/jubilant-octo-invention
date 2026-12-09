@@ -37,7 +37,8 @@ export const catalogDangerAction =
 
 export const catalogFilterLabel = "text-xs font-semibold text-muted-foreground";
 
-export const catalogPanel = "overflow-hidden rounded-xl border border-border bg-card";
+export const catalogPanel =
+  "overflow-hidden rounded-xl border border-border bg-card";
 
 export function CatalogEmpty({
   title,

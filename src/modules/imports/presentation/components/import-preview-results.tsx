@@ -34,7 +34,10 @@ export function ImportPreviewResults({
         </h3>
         {fileName ? (
           <p className="text-sm text-foreground">
-            {t("fileStep", { file: fileName, step: tImports("wizard.validate") })}
+            {t("fileStep", {
+              file: fileName,
+              step: tImports("wizard.validate"),
+            })}
           </p>
         ) : null}
         {firstRowError ? (
@@ -45,7 +48,9 @@ export function ImportPreviewResults({
             })}
           </p>
         ) : firstStructureError ? (
-          <p className="text-sm text-foreground">{firstStructureError.message}</p>
+          <p className="text-sm text-foreground">
+            {firstStructureError.message}
+          </p>
         ) : null}
         <p className="text-sm text-muted-foreground lg:hidden">
           {preview.canBeProcessed ? t("canProcess") : t("cannotProcess")}

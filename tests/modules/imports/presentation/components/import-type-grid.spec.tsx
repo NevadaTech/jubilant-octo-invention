@@ -77,8 +77,6 @@ describe("ImportTypeGrid", () => {
   it("Given: empty schemas When: rendering Then: should show the empty state", () => {
     render(<ImportTypeGrid {...defaultProps} schemas={[]} />);
 
-    expect(
-      screen.getByText("imports.catalog.emptyTitle"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("imports.catalog.emptyTitle")).toBeInTheDocument();
   });
 });

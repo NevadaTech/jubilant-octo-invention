@@ -220,11 +220,7 @@ export function ReportTable({
   const textColumns = columns.filter(
     (col) => col.type === "string" || col.type === "date",
   );
-  const titleColumn = pickColumn(
-    columns,
-    /product|name|sku/,
-    textColumns[0],
-  );
+  const titleColumn = pickColumn(columns, /product|name|sku/, textColumns[0]);
   const subtitleColumn = pickColumn(
     columns,
     /warehouse|almac/,
@@ -243,7 +239,12 @@ export function ReportTable({
         <div className="space-y-3 md:hidden">
           {sortedRows.map((row, index) => {
             const title = titleColumn
-              ? formatCellValue(row[titleColumn.key], titleColumn.type, locale, currency)
+              ? formatCellValue(
+                  row[titleColumn.key],
+                  titleColumn.type,
+                  locale,
+                  currency,
+                )
               : "";
             const subtitle = subtitleColumn
               ? formatCellValue(
@@ -308,68 +309,74 @@ export function ReportTable({
           mobileCards && "hidden md:block",
         )}
       >
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/50">
-            {columns.map((col) => {
-              const isSortable = col.sortable !== false;
-              return (
-                <TableHead
-                  key={col.key}
-                  className={cn(
-                    "whitespace-nowrap text-xs font-semibold uppercase tracking-wide",
-                    col.align === "right" ||
-                      col.type === "currency" ||
-                      col.type === "number"
-                      ? "text-right"
-                      : col.align === "center"
-                        ? "text-center"
-                        : "text-left",
-                    isSortable && "cursor-pointer select-none hover:bg-muted",
-                  )}
-                  style={{ width: col.width }}
-                  onClick={() => isSortable && handleSort(col.key)}
-                >
-                  <span className="flex items-center gap-0.5">
-                    {translateHeader(col.header)}
-                    {isSortable && (
-                      <SortIcon
-                        colKey={col.key}
-                        sortKey={sortKey}
-                        sortDir={sortDir}
-                      />
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50">
+              {columns.map((col) => {
+                const isSortable = col.sortable !== false;
+                return (
+                  <TableHead
+                    key={col.key}
+                    className={cn(
+                      "whitespace-nowrap text-xs font-semibold uppercase tracking-wide",
+                      col.align === "right" ||
+                        col.type === "currency" ||
+                        col.type === "number"
+                        ? "text-right"
+                        : col.align === "center"
+                          ? "text-center"
+                          : "text-left",
+                      isSortable && "cursor-pointer select-none hover:bg-muted",
                     )}
-                  </span>
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedRows.map((row, i) => (
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            <TableRow key={i} className="hover:bg-muted/30">
-              {columns.map((col) => (
-                <TableCell
-                  key={col.key}
-                  className={cn(
-                    "py-2 text-sm",
-                    col.align === "right" ||
-                      col.type === "currency" ||
-                      col.type === "number"
-                      ? "text-right"
-                      : col.align === "center"
-                        ? "text-center"
-                        : "",
-                  )}
-                >
-                  {renderCell(row[col.key], col, locale, currency, cellLabels)}
-                </TableCell>
-              ))}
+                    style={{ width: col.width }}
+                    onClick={() => isSortable && handleSort(col.key)}
+                  >
+                    <span className="flex items-center gap-0.5">
+                      {translateHeader(col.header)}
+                      {isSortable && (
+                        <SortIcon
+                          colKey={col.key}
+                          sortKey={sortKey}
+                          sortDir={sortDir}
+                        />
+                      )}
+                    </span>
+                  </TableHead>
+                );
+              })}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {sortedRows.map((row, i) => (
+              // eslint-disable-next-line @eslint-react/no-array-index-key
+              <TableRow key={i} className="hover:bg-muted/30">
+                {columns.map((col) => (
+                  <TableCell
+                    key={col.key}
+                    className={cn(
+                      "py-2 text-sm",
+                      col.align === "right" ||
+                        col.type === "currency" ||
+                        col.type === "number"
+                        ? "text-right"
+                        : col.align === "center"
+                          ? "text-center"
+                          : "",
+                    )}
+                  >
+                    {renderCell(
+                      row[col.key],
+                      col,
+                      locale,
+                      currency,
+                      cellLabels,
+                    )}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

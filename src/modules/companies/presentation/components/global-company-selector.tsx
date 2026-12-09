@@ -13,7 +13,11 @@ import { useCompanies } from "@/modules/companies/presentation/hooks/use-compani
 import { useCompanyStore } from "@/modules/companies/infrastructure/store/company.store";
 import { useOrgSettings } from "@/shared/presentation/hooks/use-org-settings";
 
-export function GlobalCompanySelector({ compact = false }: { compact?: boolean }) {
+export function GlobalCompanySelector({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
   const t = useTranslations("inventory.companies");
   const tNav = useTranslations("navigation");
   const { multiCompanyEnabled } = useOrgSettings();
@@ -70,7 +74,10 @@ export function GlobalCompanySelector({ compact = false }: { compact?: boolean }
                 {selectedCompany ? selectedCompany.name : t("selector.all")}
               </span>
             </span>
-            <ChevronDown className="ml-2 h-4 w-4 opacity-50" aria-hidden="true" />
+            <ChevronDown
+              className="ml-2 h-4 w-4 opacity-50"
+              aria-hidden="true"
+            />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[220px]">

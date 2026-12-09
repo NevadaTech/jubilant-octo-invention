@@ -88,7 +88,8 @@ export function SyncConfigurationDialog({
             {t("actions.syncDialogTitle")}
           </DialogTitle>
           <DialogDescription className="text-sm text-foreground">
-            {t("actions.syncDialogDescription")} {t("actions.syncDialogDateHelper")}
+            {t("actions.syncDialogDescription")}{" "}
+            {t("actions.syncDialogDateHelper")}
           </DialogDescription>
         </DialogHeader>
 

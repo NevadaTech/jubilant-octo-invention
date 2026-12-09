@@ -353,7 +353,10 @@ describe("AuthApiAdapter", () => {
 
     it("Given: the network fails When: refreshToken is called Then: should keep the session and throw a 503 AuthApiError", async () => {
       mockGetOrganizationSlug.mockReturnValue(null);
-      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockRejectedValue(new TypeError("offline")),
+      );
 
       const error = await adapter.refreshToken().catch((e: unknown) => e);
 

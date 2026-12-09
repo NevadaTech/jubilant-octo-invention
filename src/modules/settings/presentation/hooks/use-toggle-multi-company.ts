@@ -38,11 +38,7 @@ export function useToggleMultiCompany() {
       }
 
       toast.success(
-        t(
-          enabled
-            ? "multiCompany.enabledToast"
-            : "multiCompany.disabledToast",
-        ),
+        t(enabled ? "multiCompany.enabledToast" : "multiCompany.disabledToast"),
       );
     },
     onError: (error) => {

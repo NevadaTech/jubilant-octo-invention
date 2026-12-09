@@ -81,7 +81,9 @@ function Metrics() {
                 {figure.value}
               </dd>
               {figure.detail ? (
-                <dd className="text-sm text-muted-foreground">{figure.detail}</dd>
+                <dd className="text-sm text-muted-foreground">
+                  {figure.detail}
+                </dd>
               ) : null}
             </div>
           </Card>

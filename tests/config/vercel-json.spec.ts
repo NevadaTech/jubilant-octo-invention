@@ -38,9 +38,12 @@ describe("vercel.json immutable cache rule (NEV-173)", () => {
     "/favicon.ico",
     "/images/logo.png",
     "/fonts/inter.woff2",
-  ])("Given: the static asset %s When: matched Then: the immutable rule applies", (path) => {
-    expect(matches(immutableRules[0].source, path)).toBe(true);
-  });
+  ])(
+    "Given: the static asset %s When: matched Then: the immutable rule applies",
+    (path) => {
+      expect(matches(immutableRules[0].source, path)).toBe(true);
+    },
+  );
 
   it.each([
     "/api/proxy/reports/logo.png",
@@ -48,7 +51,10 @@ describe("vercel.json immutable cache rule (NEV-173)", () => {
     "/api/proxy/assets/style.css",
     "/api/auth/x.ico",
     "/api/proxy/a/b/c/report.svg",
-  ])("Given: the API path %s When: matched Then: the immutable rule never applies", (path) => {
-    expect(matches(immutableRules[0].source, path)).toBe(false);
-  });
+  ])(
+    "Given: the API path %s When: matched Then: the immutable rule never applies",
+    (path) => {
+      expect(matches(immutableRules[0].source, path)).toBe(false);
+    },
+  );
 });

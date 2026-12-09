@@ -115,7 +115,11 @@ export function ForceChangePasswordForm() {
           />
         </AuthField>
 
-        <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
+        <Button
+          type="submit"
+          className="w-full rounded-lg"
+          disabled={isPending}
+        >
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isPending ? t("submitting") : t("submit")}
         </Button>

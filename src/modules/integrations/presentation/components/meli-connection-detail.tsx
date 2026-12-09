@@ -246,30 +246,30 @@ export function MeliConnectionDetail({
             {t("actions.test")}
           </Button>
           <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              <MoreVertical className="mr-2 h-4 w-4" />
-              {tCommon("actions")}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              className="lg:hidden"
-              onClick={() => testIntegration.mutate(connectionId)}
-              disabled={testIntegration.isPending}
-            >
-              <TestTube className="mr-2 h-4 w-4" />
-              {t("actions.test")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setDeleteDialogOpen(true)}
-              className="text-destructive focus:text-destructive"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {tCommon("delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <MoreVertical className="mr-2 h-4 w-4" />
+                {tCommon("actions")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="lg:hidden"
+                onClick={() => testIntegration.mutate(connectionId)}
+                disabled={testIntegration.isPending}
+              >
+                <TestTube className="mr-2 h-4 w-4" />
+                {t("actions.test")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setDeleteDialogOpen(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {tCommon("delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       {connection.status === "ERROR" || connection.lastSyncError ? (

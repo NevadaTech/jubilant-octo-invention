@@ -162,7 +162,9 @@ function firstPresentKey(
   rows: Record<string, unknown>[],
   keys: readonly string[],
 ): string | null {
-  return keys.find((key) => rows.some((row) => numericValue(row[key]) !== 0)) ?? null;
+  return (
+    keys.find((key) => rows.some((row) => numericValue(row[key]) !== 0)) ?? null
+  );
 }
 
 function toPoints(totals: Map<string, number>): ReportChartPoint[] {

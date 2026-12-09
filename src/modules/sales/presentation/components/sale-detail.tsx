@@ -1,6 +1,12 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Loader2 } from "lucide-react";
@@ -429,7 +435,9 @@ export function SaleDetail({ saleId }: SaleDetailProps) {
             </Fact>
           ) : null}
           {sale.shippingCarrier ? (
-            <Fact label={t("fields.shippingCarrier")}>{sale.shippingCarrier}</Fact>
+            <Fact label={t("fields.shippingCarrier")}>
+              {sale.shippingCarrier}
+            </Fact>
           ) : null}
           {sale.shippingNotes ? (
             <Fact label={t("fields.shippingNotes")}>{sale.shippingNotes}</Fact>
@@ -450,9 +458,15 @@ export function SaleDetail({ saleId }: SaleDetailProps) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted text-xs font-semibold text-muted-foreground">
-                    <th className="h-10 px-3 text-left">{t("fields.product")}</th>
-                    <th className="h-10 px-3 text-left">{t("fields.quantity")}</th>
-                    <th className="h-10 px-3 text-left">{t("fields.lineTotal")}</th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.product")}
+                    </th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.quantity")}
+                    </th>
+                    <th className="h-10 px-3 text-left">
+                      {t("fields.lineTotal")}
+                    </th>
                     {sale.canSwapLine ? <th className="h-10 px-3" /> : null}
                   </tr>
                 </thead>
@@ -494,7 +508,9 @@ export function SaleDetail({ saleId }: SaleDetailProps) {
                           </td>
                           {sale.canSwapLine ? (
                             <td className="px-3 py-3 text-right">
-                              <PermissionGate permission={PERMISSIONS.SALES_SWAP}>
+                              <PermissionGate
+                                permission={PERMISSIONS.SALES_SWAP}
+                              >
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -628,13 +644,7 @@ function Field({
   );
 }
 
-function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3.5 py-2.5">
       <span className="text-sm text-muted-foreground">{label}</span>
@@ -691,7 +701,9 @@ function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:justify-start">
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            {cancelLabel}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             disabled={pending}

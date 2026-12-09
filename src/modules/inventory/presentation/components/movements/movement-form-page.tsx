@@ -178,270 +178,282 @@ export function MovementFormPage({ movementId }: MovementFormPageProps) {
       ) : null}
 
       <CompanyRequiredGuard active={!isEditing}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {isError && (
-          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-            {isEditing ? t("form.updateError") : t("form.error")}
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {isError && (
+            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              {isEditing ? t("form.updateError") : t("form.error")}
+            </div>
+          )}
 
-        {/* Movement Details Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.movementInfo")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Movement Type */}
-              <FormField error={errors.type?.message}>
-                <Label>{t("fields.type")} *</Label>
-                <Controller
-                  name="type"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger disabled={isEditing}>
-                        <SelectValue>
-                          {field.value
-                            ? t(`types.${field.value.toLowerCase()}`)
-                            : undefined}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="IN">{t("types.in")}</SelectItem>
-                        <SelectItem value="OUT">{t("types.out")}</SelectItem>
-                        <SelectItem value="ADJUST_IN">
-                          {t("types.adjust_in")}
-                        </SelectItem>
-                        <SelectItem value="ADJUST_OUT">
-                          {t("types.adjust_out")}
-                        </SelectItem>
-                        <SelectItem value="TRANSFER_IN">
-                          {t("types.transfer_in")}
-                        </SelectItem>
-                        <SelectItem value="TRANSFER_OUT">
-                          {t("types.transfer_out")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
+          {/* Movement Details Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("form.movementInfo")}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Movement Type */}
+                <FormField error={errors.type?.message}>
+                  <Label>{t("fields.type")} *</Label>
+                  <Controller
+                    name="type"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger disabled={isEditing}>
+                          <SelectValue>
+                            {field.value
+                              ? t(`types.${field.value.toLowerCase()}`)
+                              : undefined}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="IN">{t("types.in")}</SelectItem>
+                          <SelectItem value="OUT">{t("types.out")}</SelectItem>
+                          <SelectItem value="ADJUST_IN">
+                            {t("types.adjust_in")}
+                          </SelectItem>
+                          <SelectItem value="ADJUST_OUT">
+                            {t("types.adjust_out")}
+                          </SelectItem>
+                          <SelectItem value="TRANSFER_IN">
+                            {t("types.transfer_in")}
+                          </SelectItem>
+                          <SelectItem value="TRANSFER_OUT">
+                            {t("types.transfer_out")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
+
+                {/* Warehouse Selection */}
+                <FormField error={errors.warehouseId?.message}>
+                  <Label>{t("fields.warehouse")} *</Label>
+                  <Controller
+                    name="warehouseId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger disabled={isEditing}>
+                          <SelectValue
+                            placeholder={t("fields.warehousePlaceholder")}
+                          >
+                            {field.value
+                              ? (() => {
+                                  const w = warehousesData?.data.find(
+                                    (wh) => wh.id === field.value,
+                                  );
+                                  return w
+                                    ? `${w.name} (${w.code})`
+                                    : undefined;
+                                })()
+                              : undefined}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {warehousesData?.data.map((warehouse) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name} ({warehouse.code})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
+              </div>
+
+              {watchType === "IN" && (
+                <FormField error={errors.contactId?.message}>
+                  <Label>{t("fields.supplier")}</Label>
+                  <Controller
+                    name="contactId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={(val) =>
+                          field.onChange(val || undefined)
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t("fields.supplierPlaceholder")}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {suppliersData?.data.map((supplier) => (
+                            <SelectItem key={supplier.id} value={supplier.id}>
+                              {supplier.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Reference */}
+                <FormField error={errors.reference?.message}>
+                  <Label>{t("fields.reference")}</Label>
+                  <Input
+                    placeholder={t("fields.referencePlaceholder")}
+                    {...register("reference")}
+                  />
+                </FormField>
+
+                {/* Reason */}
+                <FormField error={errors.reason?.message}>
+                  <Label>{t("fields.reason")}</Label>
+                  <Input
+                    placeholder={t("fields.reasonPlaceholder")}
+                    {...register("reason")}
+                  />
+                </FormField>
+              </div>
+
+              {/* Note */}
+              <FormField error={errors.note?.message}>
+                <Label>{t("fields.note")}</Label>
+                <Textarea
+                  placeholder={t("fields.notePlaceholder")}
+                  rows={2}
+                  {...register("note")}
                 />
               </FormField>
+            </CardContent>
+          </Card>
 
-              {/* Warehouse Selection */}
-              <FormField error={errors.warehouseId?.message}>
-                <Label>{t("fields.warehouse")} *</Label>
-                <Controller
-                  name="warehouseId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger disabled={isEditing}>
-                        <SelectValue
-                          placeholder={t("fields.warehousePlaceholder")}
+          {/* Products Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>{t("form.linesSection")}</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addLine}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  {t("actions.addLine")}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {errors.lines?.message && (
+                <p className="mb-4 text-sm text-destructive">
+                  {errors.lines.message}
+                </p>
+              )}
+
+              {fields.length === 0 ? (
+                <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
+                  {t("form.noLines")}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="flex items-start gap-4 rounded-lg border p-4"
+                    >
+                      <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <FormField
+                          error={errors.lines?.[index]?.productId?.message}
                         >
-                          {field.value
-                            ? (() => {
-                                const w = warehousesData?.data.find(
-                                  (wh) => wh.id === field.value,
-                                );
-                                return w ? `${w.name} (${w.code})` : undefined;
-                              })()
-                            : undefined}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {warehousesData?.data.map((warehouse) => (
-                          <SelectItem key={warehouse.id} value={warehouse.id}>
-                            {warehouse.name} ({warehouse.code})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-            </div>
+                          <Label>{t("fields.product")} *</Label>
+                          <Controller
+                            name={`lines.${index}.productId`}
+                            control={control}
+                            render={({ field: selectField }) => (
+                              <ProductSearchSelect
+                                value={selectField.value}
+                                onValueChange={selectField.onChange}
+                                placeholder={t("fields.productPlaceholder")}
+                                searchPlaceholder={tCommon("search")}
+                                emptyMessage={tCommon("noResults")}
+                              />
+                            )}
+                          />
+                        </FormField>
 
-            {watchType === "IN" && (
-              <FormField error={errors.contactId?.message}>
-                <Label>{t("fields.supplier")}</Label>
-                <Controller
-                  name="contactId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={(val) => field.onChange(val || undefined)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t("fields.supplierPlaceholder")}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {suppliersData?.data.map((supplier) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </FormField>
-            )}
+                        <FormField
+                          error={errors.lines?.[index]?.quantity?.message}
+                        >
+                          <Label>{t("fields.quantity")} *</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            {...register(`lines.${index}.quantity`, {
+                              valueAsNumber: true,
+                            })}
+                          />
+                        </FormField>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Reference */}
-              <FormField error={errors.reference?.message}>
-                <Label>{t("fields.reference")}</Label>
-                <Input
-                  placeholder={t("fields.referencePlaceholder")}
-                  {...register("reference")}
-                />
-              </FormField>
+                        <FormField
+                          error={errors.lines?.[index]?.unitCost?.message}
+                        >
+                          <Label>{t("fields.unitCost")}</Label>
+                          <Controller
+                            name={`lines.${index}.unitCost`}
+                            control={control}
+                            render={({ field }) => (
+                              <CurrencyInput
+                                value={field.value}
+                                onChange={(val) =>
+                                  field.onChange(val || undefined)
+                                }
+                              />
+                            )}
+                          />
+                        </FormField>
+                      </div>
 
-              {/* Reason */}
-              <FormField error={errors.reason?.message}>
-                <Label>{t("fields.reason")}</Label>
-                <Input
-                  placeholder={t("fields.reasonPlaceholder")}
-                  {...register("reason")}
-                />
-              </FormField>
-            </div>
-
-            {/* Note */}
-            <FormField error={errors.note?.message}>
-              <Label>{t("fields.note")}</Label>
-              <Textarea
-                placeholder={t("fields.notePlaceholder")}
-                rows={2}
-                {...register("note")}
-              />
-            </FormField>
-          </CardContent>
-        </Card>
-
-        {/* Products Card */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>{t("form.linesSection")}</CardTitle>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addLine}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                {t("actions.addLine")}
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {errors.lines?.message && (
-              <p className="mb-4 text-sm text-destructive">
-                {errors.lines.message}
-              </p>
-            )}
-
-            {fields.length === 0 ? (
-              <div className="rounded-md border border-dashed p-8 text-center text-muted-foreground">
-                {t("form.noLines")}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="flex items-start gap-4 rounded-lg border p-4"
-                  >
-                    <div className="flex-1 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <FormField
-                        error={errors.lines?.[index]?.productId?.message}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="mt-6"
+                        onClick={() => remove(index)}
+                        disabled={fields.length === 1}
                       >
-                        <Label>{t("fields.product")} *</Label>
-                        <Controller
-                          name={`lines.${index}.productId`}
-                          control={control}
-                          render={({ field: selectField }) => (
-                            <ProductSearchSelect
-                              value={selectField.value}
-                              onValueChange={selectField.onChange}
-                              placeholder={t("fields.productPlaceholder")}
-                              searchPlaceholder={tCommon("search")}
-                              emptyMessage={tCommon("noResults")}
-                            />
-                          )}
-                        />
-                      </FormField>
-
-                      <FormField
-                        error={errors.lines?.[index]?.quantity?.message}
-                      >
-                        <Label>{t("fields.quantity")} *</Label>
-                        <Input
-                          type="number"
-                          min="1"
-                          {...register(`lines.${index}.quantity`, {
-                            valueAsNumber: true,
-                          })}
-                        />
-                      </FormField>
-
-                      <FormField
-                        error={errors.lines?.[index]?.unitCost?.message}
-                      >
-                        <Label>{t("fields.unitCost")}</Label>
-                        <Controller
-                          name={`lines.${index}.unitCost`}
-                          control={control}
-                          render={({ field }) => (
-                            <CurrencyInput
-                              value={field.value}
-                              onChange={(val) =>
-                                field.onChange(val || undefined)
-                              }
-                            />
-                          )}
-                        />
-                      </FormField>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="mt-6"
-                      onClick={() => remove(index)}
-                      disabled={fields.length === 1}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <Button asChild type="button" variant="outline">
-            <Link href={returnTo}>{tCommon("cancel")}</Link>
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isSubmitting
-              ? tCommon("loading")
-              : isEditing
-                ? tCommon("save")
-                : tCommon("create")}
-          </Button>
-        </div>
-      </form>
+          {/* Actions */}
+          <div className="flex justify-end gap-3">
+            <Button asChild type="button" variant="outline">
+              <Link href={returnTo}>{tCommon("cancel")}</Link>
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {isSubmitting
+                ? tCommon("loading")
+                : isEditing
+                  ? tCommon("save")
+                  : tCommon("create")}
+            </Button>
+          </div>
+        </form>
       </CompanyRequiredGuard>
     </div>
   );

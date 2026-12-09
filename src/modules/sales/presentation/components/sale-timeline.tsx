@@ -99,7 +99,9 @@ export function SaleTimeline({
                 </span>
               ) : null}
               {step?.byName ? (
-                <span className="text-sm text-muted-foreground">{step.byName}</span>
+                <span className="text-sm text-muted-foreground">
+                  {step.byName}
+                </span>
               ) : null}
               {step?.date ? (
                 <span className="text-xs text-muted-foreground">

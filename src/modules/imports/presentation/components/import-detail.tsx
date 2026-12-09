@@ -218,7 +218,10 @@ function ImportRowCard({
       {row.errors.length > 0 && (
         <ul className="mt-2 space-y-1">
           {row.errors.map((error) => (
-            <li key={error} className="text-[13px] font-semibold text-destructive">
+            <li
+              key={error}
+              className="text-[13px] font-semibold text-destructive"
+            >
               {error}
             </li>
           ))}

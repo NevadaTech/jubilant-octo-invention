@@ -53,7 +53,8 @@ function StockRow({
   onSetRule: (stock: Stock) => void;
 }) {
   const t = useTranslations("inventory.stock");
-  const isLowStock = stock.availableQuantity <= 10 && stock.availableQuantity > 0;
+  const isLowStock =
+    stock.availableQuantity <= 10 && stock.availableQuantity > 0;
   const status = stockStatus(stock);
 
   return (
@@ -83,7 +84,11 @@ function StockRow({
       </td>
       <td className={cellClass}>{stock.warehouseName || stock.warehouseId}</td>
       <td className={cellClass}>
-        <span className={isLowStock ? "font-medium text-warning-500" : "font-medium"}>
+        <span
+          className={
+            isLowStock ? "font-medium text-warning-500" : "font-medium"
+          }
+        >
           {stock.availableQuantity}
         </span>
       </td>

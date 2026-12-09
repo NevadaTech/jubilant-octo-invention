@@ -235,7 +235,9 @@ export function PickingVerificationCard({
             <p className="text-base font-semibold text-foreground">
               {focus.productName}
             </p>
-            <p className="text-[13px] text-muted-foreground">{t("photoNote")}</p>
+            <p className="text-[13px] text-muted-foreground">
+              {t("photoNote")}
+            </p>
           </aside>
         ) : null}
       </div>

@@ -117,7 +117,9 @@ export function CategoryForm() {
             {isEditing ? t("form.editTitle") : t("form.createTitle")}
           </CardTitle>
           {!isEditing ? (
-            <p className="text-sm text-muted-foreground">{t("fields.noParent")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("fields.noParent")}
+            </p>
           ) : null}
         </CardHeader>
         <CardContent>

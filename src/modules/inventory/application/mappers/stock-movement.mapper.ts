@@ -9,14 +9,19 @@ import type {
 
 export class StockMovementMapper {
   static lineToDomain(
-    dto: MovementLineResponseDto & { name?: string; sku?: string; barcode?: string },
+    dto: MovementLineResponseDto & {
+      name?: string;
+      sku?: string;
+      barcode?: string;
+    },
   ): MovementLine {
     return MovementLine.create({
       id: dto.id,
       productId: dto.productId,
       productName: dto.productName ?? (dto as { name?: string }).name ?? "",
       productSku: dto.productSku ?? (dto as { sku?: string }).sku ?? "",
-      productBarcode: dto.productBarcode ?? (dto as { barcode?: string }).barcode ?? null,
+      productBarcode:
+        dto.productBarcode ?? (dto as { barcode?: string }).barcode ?? null,
       quantity: dto.quantity,
       unitCost: dto.unitCost,
       currency: dto.currency ?? null,

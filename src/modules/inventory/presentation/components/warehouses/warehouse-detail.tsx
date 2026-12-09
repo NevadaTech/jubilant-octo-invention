@@ -211,7 +211,9 @@ export function WarehouseDetail({ warehouseId }: WarehouseDetailProps) {
           title={warehouse.name}
           action={
             <Button asChild>
-              <Link href={`/dashboard/inventory/warehouses/${warehouseId}/edit`}>
+              <Link
+                href={`/dashboard/inventory/warehouses/${warehouseId}/edit`}
+              >
                 {tCommon("edit")}
               </Link>
             </Button>
@@ -230,7 +232,9 @@ export function WarehouseDetail({ warehouseId }: WarehouseDetailProps) {
             onClick={() => setConfirmOpen(true)}
             disabled={toggleStatus.isPending}
           >
-            {warehouse.isActive ? t("actions.deactivate") : t("actions.activate")}
+            {warehouse.isActive
+              ? t("actions.deactivate")
+              : t("actions.activate")}
           </Button>
         </div>
       </div>

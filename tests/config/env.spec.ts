@@ -54,7 +54,7 @@ describe("env server-only proxy timeouts", () => {
   });
 
   it.each(["API_PROXY_TIMEOUT_MS", "API_PROXY_EXPORT_TIMEOUT_MS"])(
-    "Given: %s=\"45000\" When: parsing Then: it becomes the number 45000",
+    'Given: %s="45000" When: parsing Then: it becomes the number 45000',
     (name) => {
       const parsed = envSchema.safeParse({ [name]: "45000" });
 

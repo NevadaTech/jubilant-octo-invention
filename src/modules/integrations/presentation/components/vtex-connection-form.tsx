@@ -168,7 +168,9 @@ function SharedFormFields({
   return (
     <>
       <FormField error={errors.storeName?.message}>
-        <Label className="text-[13px] font-semibold" htmlFor="storeName">{t("form.storeName")} *</Label>
+        <Label className="text-[13px] font-semibold" htmlFor="storeName">
+          {t("form.storeName")} *
+        </Label>
         <Input
           id="storeName"
           {...register("storeName")}
@@ -209,7 +211,9 @@ function SharedFormFields({
       </FormField>
 
       <FormField error={errors.syncStrategy?.message}>
-        <Label className="text-[13px] font-semibold">{t("form.syncStrategy")} *</Label>
+        <Label className="text-[13px] font-semibold">
+          {t("form.syncStrategy")} *
+        </Label>
         <Controller
           name="syncStrategy"
           control={control}
@@ -235,7 +239,9 @@ function SharedFormFields({
       </FormField>
 
       <FormField error={errors.syncDirection?.message}>
-        <Label className="text-[13px] font-semibold">{t("form.syncDirection")} *</Label>
+        <Label className="text-[13px] font-semibold">
+          {t("form.syncDirection")} *
+        </Label>
         <Controller
           name="syncDirection"
           control={control}
@@ -265,7 +271,9 @@ function SharedFormFields({
       </FormField>
 
       <FormField error={errors.defaultWarehouseId?.message}>
-        <Label className="text-[13px] font-semibold">{t("form.warehouse")} *</Label>
+        <Label className="text-[13px] font-semibold">
+          {t("form.warehouse")} *
+        </Label>
         <Controller
           name="defaultWarehouseId"
           control={control}
@@ -293,7 +301,9 @@ function SharedFormFields({
       </FormField>
 
       <FormField>
-        <Label className="text-[13px] font-semibold">{t("form.defaultContact")}</Label>
+        <Label className="text-[13px] font-semibold">
+          {t("form.defaultContact")}
+        </Label>
         <Controller
           name="defaultContactId"
           control={control}
@@ -321,7 +331,9 @@ function SharedFormFields({
       </FormField>
 
       <FormField>
-        <Label className="text-[13px] font-semibold">{t("form.contactResolutionMode")}</Label>
+        <Label className="text-[13px] font-semibold">
+          {t("form.contactResolutionMode")}
+        </Label>
         <Controller
           name="contactResolutionMode"
           control={control}
@@ -359,7 +371,9 @@ function SharedFormFields({
 
       {multiCompanyEnabled && (
         <FormField>
-          <Label className="text-[13px] font-semibold">{t("form.company")}</Label>
+          <Label className="text-[13px] font-semibold">
+            {t("form.company")}
+          </Label>
           <Controller
             name="companyId"
             control={control}
@@ -510,7 +524,10 @@ function VtexCreateForm({
               <SectionHeading>{t("form.sectionCredentials")}</SectionHeading>
 
               <FormField error={errors.accountName?.message}>
-                <Label className="text-[13px] font-semibold" htmlFor="accountName">
+                <Label
+                  className="text-[13px] font-semibold"
+                  htmlFor="accountName"
+                >
                   {t("providers.vtex.form.accountName")} *
                 </Label>
                 <Input
@@ -521,7 +538,12 @@ function VtexCreateForm({
               </FormField>
 
               <FormField error={errors.storeName?.message}>
-                <Label className="text-[13px] font-semibold" htmlFor="storeName">{t("form.storeName")} *</Label>
+                <Label
+                  className="text-[13px] font-semibold"
+                  htmlFor="storeName"
+                >
+                  {t("form.storeName")} *
+                </Label>
                 <Input
                   id="storeName"
                   {...register("storeName")}
@@ -531,7 +553,9 @@ function VtexCreateForm({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField error={errors.appKey?.message}>
-                  <Label className="text-[13px] font-semibold" htmlFor="appKey">{t("form.appKey")} *</Label>
+                  <Label className="text-[13px] font-semibold" htmlFor="appKey">
+                    {t("form.appKey")} *
+                  </Label>
                   <Input
                     id="appKey"
                     type="password"
@@ -541,7 +565,12 @@ function VtexCreateForm({
                 </FormField>
 
                 <FormField error={errors.appToken?.message}>
-                  <Label className="text-[13px] font-semibold" htmlFor="appToken">{t("form.appToken")} *</Label>
+                  <Label
+                    className="text-[13px] font-semibold"
+                    htmlFor="appToken"
+                  >
+                    {t("form.appToken")} *
+                  </Label>
                   <Input
                     id="appToken"
                     type="password"
@@ -556,7 +585,9 @@ function VtexCreateForm({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField error={errors.syncStrategy?.message}>
-                  <Label className="text-[13px] font-semibold">{t("form.syncStrategy")} *</Label>
+                  <Label className="text-[13px] font-semibold">
+                    {t("form.syncStrategy")} *
+                  </Label>
                   <Controller
                     name="syncStrategy"
                     control={control}
@@ -595,7 +626,9 @@ function VtexCreateForm({
                 </FormField>
 
                 <FormField error={errors.syncDirection?.message}>
-                  <Label className="text-[13px] font-semibold">{t("form.syncDirection")} *</Label>
+                  <Label className="text-[13px] font-semibold">
+                    {t("form.syncDirection")} *
+                  </Label>
                   <Controller
                     name="syncDirection"
                     control={control}
@@ -647,7 +680,9 @@ function VtexCreateForm({
               </div>
 
               <FormField error={errors.defaultWarehouseId?.message}>
-                <Label className="text-[13px] font-semibold">{t("form.warehouse")} *</Label>
+                <Label className="text-[13px] font-semibold">
+                  {t("form.warehouse")} *
+                </Label>
                 <Controller
                   name="defaultWarehouseId"
                   control={control}
@@ -681,7 +716,9 @@ function VtexCreateForm({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField>
-                  <Label className="text-[13px] font-semibold">{t("form.defaultContact")}</Label>
+                  <Label className="text-[13px] font-semibold">
+                    {t("form.defaultContact")}
+                  </Label>
                   <Controller
                     name="defaultContactId"
                     control={control}
@@ -718,7 +755,9 @@ function VtexCreateForm({
 
                 {multiCompanyEnabled && (
                   <FormField>
-                    <Label className="text-[13px] font-semibold">{t("form.company")}</Label>
+                    <Label className="text-[13px] font-semibold">
+                      {t("form.company")}
+                    </Label>
                     <Controller
                       name="companyId"
                       control={control}
@@ -759,7 +798,9 @@ function VtexCreateForm({
               </div>
 
               <FormField>
-                <Label className="text-[13px] font-semibold">{t("form.contactResolutionMode")}</Label>
+                <Label className="text-[13px] font-semibold">
+                  {t("form.contactResolutionMode")}
+                </Label>
                 <Controller
                   name="contactResolutionMode"
                   control={control}
@@ -802,7 +843,9 @@ function VtexCreateForm({
               <SectionHeading>{t("initialSync.title")}</SectionHeading>
 
               <FormField>
-                <Label className="text-[13px] font-semibold">{t("actions.syncFromDate")}</Label>
+                <Label className="text-[13px] font-semibold">
+                  {t("actions.syncFromDate")}
+                </Label>
                 <DatePicker
                   value={syncFromDate}
                   onChange={setSyncFromDate}
