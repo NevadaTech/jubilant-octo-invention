@@ -50,6 +50,38 @@ describe("next.config security headers (NEV-161)", () => {
     });
   });
 
+  it("Given: headers() When: evaluated Then: paths the proxy skips get the locked-down CSP and proxied pages get no static CSP", async () => {
+    const list = await rules();
+    const cspSources = list
+      .filter((rule) =>
+        rule.headers.some((h) => h.key === "Content-Security-Policy"),
+      )
+      .map((rule) => new RegExp(`^${rule.source}$`));
+    const covered = (path: string) => cspSources.some((re) => re.test(path));
+
+    for (const path of [
+      "/robots.txt",
+      "/foo.txt",
+      "/_next/x",
+      "/_vercel/insights",
+      "/api/nope",
+    ]) {
+      expect({ path, covered: covered(path) }).toEqual({ path, covered: true });
+    }
+    for (const path of [
+      "/",
+      "/es/login",
+      "/en/dashboard",
+      "/en/a.b",
+      "/es/dashboard/inventory/products",
+    ]) {
+      expect({ path, covered: covered(path) }).toEqual({
+        path,
+        covered: false,
+      });
+    }
+  });
+
   it("Given: headers() When: evaluated Then: API responses outside the proxy matcher get a locked-down static CSP", async () => {
     const api = (await rules()).find((rule) => rule.source === "/api/(.*)");
     expect(api?.headers).toEqual([

@@ -82,6 +82,21 @@ describe("buildContentSecurityPolicy (NEV-161)", () => {
   });
 });
 
+describe("buildContentSecurityPolicy production script-src (NEV-161)", () => {
+  it("Given: production When: built Then: script-src has no dev relaxations", () => {
+    const csp = buildContentSecurityPolicy("n", {
+      isDev: false,
+      apiUrl: "https://api.x",
+    });
+    const scriptSrc = csp
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith("script-src"));
+    expect(scriptSrc).toBe("script-src 'self' 'nonce-n' 'strict-dynamic'");
+    expect(csp).not.toMatch(/unsafe-eval|localhost:8400/);
+  });
+});
+
 describe("generateNonce (NEV-161)", () => {
   it("Given: two calls When: generating Then: the nonces differ", () => {
     expect(generateNonce()).not.toBe(generateNonce());

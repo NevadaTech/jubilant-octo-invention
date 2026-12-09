@@ -357,7 +357,7 @@ Husky runs `bunx lint-staged` (Bun required): ESLint `--fix` on staged
 ### CI
 
 `.github/workflows/ci.yml` runs `quality` (type-check, lint, `format:check`),
-`test` (`test:ci`), `build` and `e2e`.
+`test` (`test:ci`), `build`, `docker` and `e2e`.
 
 The `e2e` job runs the Playwright specs against the real backend: it checks out
 `NevadaTech/improved-parakeet` (branch `main`, or the `BACKEND_REF` repository
@@ -367,6 +367,16 @@ migrations, seeds the demo data (`db:seed:demo`, the organization and users in
 then starts the production build (`bun run start`). The backend repository is
 private, so the job needs a `BACKEND_REPO_TOKEN` secret with read access to it;
 without it the job fails with an explicit error.
+
+### Docker image
+
+The `Dockerfile` installs dependencies with Bun (`bun.lock`), builds with Node 22 and runs the
+Next.js standalone server on port 3000. CI builds the image on every pull request (`docker` job).
+
+```bash
+docker build -t inventory-frontend .
+docker run -p 3000:3000 --env-file .env.local inventory-frontend
+```
 
 ---
 
