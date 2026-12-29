@@ -58,6 +58,25 @@ describe("Product Schema", () => {
       expect(result.success).toBe(true);
     });
 
+    it("Given: SKU with surrounding spaces When: validating Then: should pass and trim the SKU", () => {
+      // Arrange
+      const pastedData = {
+        sku: "  EG-30.426.1.DM ",
+        name: "Test Product",
+        unitOfMeasure: "unit",
+        price: 20,
+      };
+
+      // Act
+      const result = createProductSchema.safeParse(pastedData);
+
+      // Assert
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.sku).toBe("EG-30.426.1.DM");
+      }
+    });
+
     it("Given: SKU with invalid characters When: validating Then: should fail validation", () => {
       // Arrange
       const invalidData = {
