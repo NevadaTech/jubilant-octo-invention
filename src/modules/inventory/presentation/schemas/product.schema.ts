@@ -7,6 +7,7 @@ import type {
 export const createProductSchema = z.object({
   sku: z
     .string()
+    .trim()
     .min(1, "SKU is required")
     .max(50, "SKU cannot exceed 50 characters")
     .regex(
