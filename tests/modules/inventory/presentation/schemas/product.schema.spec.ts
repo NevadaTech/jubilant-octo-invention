@@ -42,6 +42,22 @@ describe("Product Schema", () => {
       expect(result.success).toBe(false);
     });
 
+    it("Given: SKU with dots When: validating Then: should pass validation", () => {
+      // Arrange
+      const validData = {
+        sku: "EG-30.111.1.DS",
+        name: "Test Product",
+        unitOfMeasure: "unit",
+        price: 20,
+      };
+
+      // Act
+      const result = createProductSchema.safeParse(validData);
+
+      // Assert
+      expect(result.success).toBe(true);
+    });
+
     it("Given: SKU with invalid characters When: validating Then: should fail validation", () => {
       // Arrange
       const invalidData = {
