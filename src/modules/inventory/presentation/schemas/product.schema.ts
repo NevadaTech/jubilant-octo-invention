@@ -10,8 +10,8 @@ export const createProductSchema = z.object({
     .min(1, "SKU is required")
     .max(50, "SKU cannot exceed 50 characters")
     .regex(
-      /^[A-Za-z0-9-_]+$/,
-      "SKU can only contain letters, numbers, hyphens and underscores",
+      /^[A-Za-z0-9._-]+$/,
+      "SKU can only contain letters, numbers, dots, hyphens and underscores",
     ),
   name: z
     .string()

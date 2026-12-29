@@ -47,10 +47,18 @@ describe("Sku Value Object", () => {
       );
     });
 
+    it("Given: SKU with dots When: creating Then: should create the SKU", () => {
+      // Act
+      const sku = Sku.create("EG-30.111.1.DS");
+
+      // Assert
+      expect(sku.value).toBe("EG-30.111.1.DS");
+    });
+
     it("Given: SKU with special characters When: creating Then: should throw error", () => {
       // Act & Assert
       expect(() => Sku.create("PROD 001!")).toThrow(
-        "SKU can only contain letters, numbers, hyphens and underscores",
+        "SKU can only contain letters, numbers, dots, hyphens and underscores",
       );
     });
   });

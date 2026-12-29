@@ -5,7 +5,7 @@ interface SkuProps {
 }
 
 export class Sku extends ValueObject<SkuProps> {
-  private static readonly SKU_PATTERN = /^[A-Za-z0-9-_]+$/;
+  private static readonly SKU_PATTERN = /^[A-Za-z0-9._-]+$/;
   private static readonly MAX_LENGTH = 50;
 
   private constructor(props: SkuProps) {
@@ -25,7 +25,7 @@ export class Sku extends ValueObject<SkuProps> {
 
     if (!Sku.SKU_PATTERN.test(trimmed)) {
       throw new Error(
-        "SKU can only contain letters, numbers, hyphens and underscores",
+        "SKU can only contain letters, numbers, dots, hyphens and underscores",
       );
     }
 
