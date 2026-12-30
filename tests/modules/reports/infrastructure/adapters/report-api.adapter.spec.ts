@@ -392,6 +392,26 @@ describe("ReportApiAdapter", () => {
       });
     });
 
+    it("Given: warehouse, brand and complete dateRange filters, When viewReport is called, Then the dates keep the bracketed query keys and the IDs are comma-joined", async () => {
+      const response = buildViewResponse();
+      mockedGet.mockResolvedValue({ data: response, status: 200, headers: {} });
+
+      await adapter.viewReport("SALES", {
+        dateRange: { startDate: "2026-01-01", endDate: "2026-01-31" },
+        warehouseIds: ["wh-1", "wh-2"],
+        brandIds: ["brand-1", "brand-2"],
+      });
+
+      expect(mockedGet.mock.calls[0][1]).toStrictEqual({
+        params: {
+          "dateRange[startDate]": "2026-01-01",
+          "dateRange[endDate]": "2026-01-31",
+          warehouseId: "wh-1,wh-2",
+          brandId: "brand-1,brand-2",
+        },
+      });
+    });
+
     it("Given: includeInactive is false, When viewReport is called, Then includeInactive param is sent as false", async () => {
       const response = buildViewResponse();
       mockedGet.mockResolvedValue({ data: response, status: 200, headers: {} });
@@ -412,6 +432,84 @@ describe("ReportApiAdapter", () => {
   });
 
   describe("exportReport", () => {
+    const exportedParameters = async (params: ReportParameters) => {
+      mockedPost.mockClear();
+      mockedPost.mockResolvedValue({
+        data: new Blob(["xlsx"]),
+        status: 200,
+        headers: {},
+      });
+      await adapter.exportReport("AVAILABLE_INVENTORY", "EXCEL", params);
+      const body = mockedPost.mock.calls[0][1] as { parameters: unknown };
+      return body.parameters;
+    };
+
+    it("Given: warehouseIds and brandIds filters, When exportReport is called, Then the body has comma-joined warehouseId and brandId and no plural keys", async () => {
+      const parameters = await exportedParameters({
+        warehouseIds: ["wh-1", "wh-2"],
+        brandIds: ["brand-1", "brand-2"],
+      });
+
+      expect(parameters).toStrictEqual({
+        warehouseId: "wh-1,wh-2",
+        brandId: "brand-1,brand-2",
+      });
+    });
+
+    it("Given: status as an array, When exportReport is called, Then status is sent as a comma-joined string", async () => {
+      const parameters = await exportedParameters({
+        status: ["CONFIRMED", "COMPLETED"],
+      });
+
+      expect(parameters).toStrictEqual({ status: "CONFIRMED,COMPLETED" });
+    });
+
+    it("Given: an incomplete dateRange, When exportReport is called, Then dateRange is omitted, while a complete one is sent nested", async () => {
+      expect(
+        await exportedParameters({
+          dateRange: { startDate: "2026-01-01", endDate: undefined },
+        }),
+      ).toStrictEqual({});
+      expect(
+        await exportedParameters({ dateRange: { endDate: "2026-01-31" } }),
+      ).toStrictEqual({});
+      expect(
+        await exportedParameters({
+          dateRange: { startDate: "2026-01-01", endDate: "2026-01-31" },
+        }),
+      ).toStrictEqual({
+        dateRange: { startDate: "2026-01-01", endDate: "2026-01-31" },
+      });
+    });
+
+    it("Given: every other filter the UI offers, When exportReport is called, Then the body only has fields the backend accepts", async () => {
+      const parameters = await exportedParameters({
+        categoryIds: ["cat-1", "cat-2"],
+        returnTypes: ["CUSTOMER", "SUPPLIER"],
+        movementTypes: ["IN", "OUT"],
+        severities: ["CRITICAL", "WARNING"],
+        contactType: "CUSTOMER",
+        groupBy: "MONTH",
+        period: "MONTHLY",
+        companyId: "comp-1",
+        includeInactive: true,
+        deadStockDays: 120,
+      });
+
+      expect(parameters).toStrictEqual({
+        category: "cat-1,cat-2",
+        returnType: "CUSTOMER,SUPPLIER",
+        movementType: "IN,OUT",
+        severity: "CRITICAL,WARNING",
+        contactType: "CUSTOMER",
+        groupBy: "MONTH",
+        period: "MONTHLY",
+        companyId: "comp-1",
+        includeInactive: true,
+        deadStockDays: 120,
+      });
+    });
+
     it("Given report type SALES and format EXCEL, When exportReport is called, Then it posts to /export with correct payload", async () => {
       const mockBlob = new Blob(["test data"], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
