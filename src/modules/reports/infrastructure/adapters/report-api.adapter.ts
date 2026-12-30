@@ -21,6 +21,26 @@ export class ReportApiAdapter implements ReportRepositoryPort {
       params["dateRange[startDate]"] = parameters.dateRange.startDate;
     if (parameters.dateRange?.endDate)
       params["dateRange[endDate]"] = parameters.dateRange.endDate;
+
+    return { ...params, ...this.buildFilters(parameters) };
+  }
+
+  private buildExportParameters(
+    parameters?: ReportParameters,
+  ): Record<string, unknown> | undefined {
+    if (!parameters) return undefined;
+    const params = this.buildFilters(parameters);
+
+    const { startDate, endDate } = parameters.dateRange ?? {};
+    if (startDate && endDate) params.dateRange = { startDate, endDate };
+
+    return params;
+  }
+
+  // Backend field names (ReportParametersDto); it rejects any other property.
+  private buildFilters(parameters: ReportParameters): Record<string, unknown> {
+    const params: Record<string, unknown> = {};
+
     if (parameters.warehouseIds?.length)
       params.warehouseId = parameters.warehouseIds.join(",");
     if (parameters.productId) params.productId = parameters.productId;
@@ -81,7 +101,12 @@ export class ReportApiAdapter implements ReportRepositoryPort {
     const basePath = REPORT_PATHS[type];
     const response = await apiClient.post<Blob>(
       `${basePath}/export`,
-      { format, parameters, options, saveMetadata: true },
+      {
+        format,
+        parameters: this.buildExportParameters(parameters),
+        options,
+        saveMetadata: true,
+      },
       { responseType: "blob" } as Record<string, unknown>,
     );
     return response.data;
